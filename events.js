@@ -6,7 +6,7 @@
 // Fields:
 //   name, organiser, type ("Hackathon" | "Tech Fest" | "Meetup" | "Conference" | "Workshop" | "Expo")
 //   branches [] → which engineering branches it suits:
-//     "CS & IT" | "Electronics" | "Electrical" | "Mechanical" | "Civil" | "Biotech" | "Aerospace" | "Chemical"
+//     "CS & IT" | "Electronics" | "Electrical" | "Mechanical" | "Civil" | "Biotech" | "Aerospace" | "Chemical" | "Medical"
 //   company (optional) → shows a "Hosted by" badge
 //   startDate, endDate (optional), applyDeadline (optional)  → "YYYY-MM-DD"
 //   time (optional), venue, area (e.g. "Koramangala")
@@ -508,5 +508,89 @@ window.EVENTS = [
     applyLink: "https://unstop.com/hackathons/incpetrix-30-faculty-of-engineering-and-technology-jain-deemed-to-be-university-1794479",
     description: "A multi-round hackathon: submissions close 24 December, then an on-ground final on 19–20 February.",
     tags: ["students", "multi-round"],
+  },
+
+  // ─── Medical events (checked 27 Nov 2026 on organiser sites and Docthub) ───
+  {
+    name: "CSICON 2026 — 78th Annual Conference of the Cardiological Society of India",
+    organiser: "Cardiological Society of India (CSI)",
+    type: "Conference",
+    branches: ["Medical"],
+    startDate: "2026-12-03",
+    endDate: "2026-12-06",
+    venue: "Gate No. 4, Palace Grounds",
+    area: "Palace Grounds",
+    applyLink: "https://events.docthub.com/csicon-2026-E2131",
+    description: "India's national cardiology conference, held in Bengaluru this year.",
+    tags: ["cardiology", "CME", "doctors"],
+  },
+  {
+    name: "Bengaluru Health Summit 2027 — AI Revolution in Healthcare",
+    organiser: "Bengaluru Health Summit",
+    type: "Conference",
+    branches: ["Medical", "CS & IT"],
+    startDate: "2027-01-08",
+    endDate: "2027-01-09",
+    venue: "Bangalore International Exhibition Centre (BIEC)",
+    area: "Tumkur Road",
+    free: false,
+    price: "Delegate passes from ₹4,999 (doctors, students, researchers)",
+    applyLink: "https://bengaluruhealthsummit.in/",
+    description: "A two-day summit on AI and innovation in healthcare, for clinicians, students, researchers and founders.",
+    tags: ["healthtech", "AI", "healthcare"],
+  },
+  {
+    name: "SHARC 2027",
+    organiser: "Karnataka Arthroscopy Society",
+    type: "Conference",
+    branches: ["Medical"],
+    startDate: "2027-01-09",
+    endDate: "2027-01-10",
+    venue: "The Fern Residency",
+    area: "Yeshwanthpur",
+    applyLink: "https://events.docthub.com/sharc-2027-E2064",
+    description: "A two-day arthroscopy and sports-surgery meeting for orthopaedic surgeons.",
+    tags: ["orthopaedics", "arthroscopy", "surgery"],
+  },
+  {
+    name: "ISAR 2027 — Indian Society for Assisted Reproduction",
+    organiser: "Indian Society for Assisted Reproduction (ISAR)",
+    type: "Conference",
+    branches: ["Medical"],
+    startDate: "2027-02-05",
+    endDate: "2027-02-07",
+    venue: "Sheraton Grand Bengaluru Whitefield Hotel & Convention Center",
+    area: "Whitefield",
+    applyLink: "https://events.docthub.com/isar-2027-E2149",
+    description: "The national conference on assisted reproduction and fertility medicine.",
+    tags: ["IVF", "fertility", "gynaecology"],
+  },
+  {
+    name: "WorldCon'27 — International Conference on Coloproctology",
+    organiser: "International Society of Colo-Proctology (ISCP)",
+    type: "Conference",
+    branches: ["Medical"],
+    startDate: "2027-03-18",
+    endDate: "2027-03-21",
+    venue: "NIMHANS Convention Centre",
+    area: "Hosur Road",
+    free: false,
+    price: "Early-bird rates until 30 Nov 2026",
+    applyLink: "https://worldconbengaluru.com/",
+    description: "A four-day international colorectal surgery and coloproctology conference.",
+    tags: ["surgery", "colorectal", "CME"],
+  },
+  {
+    name: "HAI Conclave 2027 — AI in Healthcare",
+    organiser: "HAI Conclave",
+    type: "Conference",
+    branches: ["Medical", "CS & IT"],
+    startDate: "2027-07-10",
+    endDate: "2027-07-11",
+    venue: "JW Marriott Hotel Bengaluru",
+    area: "Vittal Mallya Road",
+    applyLink: "https://haiconclave.com/",
+    description: "A two-day conference on artificial intelligence in healthcare.",
+    tags: ["AI", "healthtech", "conference"],
   },
 ];

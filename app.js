@@ -31,12 +31,13 @@
     Wellness: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
     "Wellness Fest": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
     Yoga: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    Medical: '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
     TEDx: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
     Expo: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
   };
 
   // Engineering branches, in the order they are shown. Each event lists the ones it suits in `branches`.
-  const BRANCHES = ["CS & IT", "Electronics", "Electrical", "Mechanical", "Civil", "Biotech", "Aerospace", "Chemical"];
+  const BRANCHES = ["CS & IT", "Electronics", "Electrical", "Mechanical", "Civil", "Biotech", "Aerospace", "Chemical", "Medical"];
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.calendar}</svg>`;
 
   // ─── Helpers ──────────────────────────────────────────────
@@ -150,11 +151,13 @@
     ["Expo", "Expos", "Industry shows & exhibitions"],
     ["TEDx", "TEDx Talks", "Independent talks"],
     ["Wellness", "Wellness", "Runs, rides & fitness"],
+    ["Medical", "Medical", "Conferences & health summits"],
   ];
   $("categories").innerHTML = CATS.map(([t, label, blurb]) => {
     const n = t === "Internship" ? internships.filter(iOpen).length
       : t === "Wellness" ? wUpcoming.length
       : t === "TEDx" ? tUpcoming.length
+      : t === "Medical" ? upcoming.filter((e) => (e.branches || []).includes("Medical")).length
       : upcoming.filter((e) => e.type === t).length;
     const what = t === "Internship" ? "open" : "upcoming";
     return `<button class="cat" type="button" data-type="${t}" aria-pressed="false">
@@ -355,7 +358,8 @@
     document.querySelectorAll(".tab[data-wwhen]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.wwhen === state.wwhen)));
     document.querySelectorAll(".tab[data-twhen]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.twhen === state.twhen)));
     document.querySelectorAll(".branch-chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.branch === state.branch)));
-    document.querySelectorAll(".cat").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.type === state.type)));
+    document.querySelectorAll(".cat").forEach((c) => c.setAttribute("aria-pressed", String(
+      c.dataset.type === "Medical" ? state.branch === "Medical" : c.dataset.type === state.type)));
     document.querySelectorAll(".tab[data-when]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.when === state.when)));
     document.querySelectorAll(".tab[data-istatus]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.istatus === state.istatus)));
   }
@@ -393,6 +397,8 @@
     if (b.dataset.type === "Internship") { goTo("internships"); return; }
     if (b.dataset.type === "Wellness") { goTo("wellness"); return; }
     if (b.dataset.type === "TEDx") { goTo("talks"); return; }
+    // Medical is a field, not an event type: the tile filters events by the Medical field
+    if (b.dataset.type === "Medical") { set({ branch: state.branch === "Medical" ? "" : "Medical" }); goTo("events"); return; }
     set({ type: state.type === b.dataset.type ? "" : b.dataset.type });
     goTo("events");
   });
