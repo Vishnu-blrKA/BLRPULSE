@@ -153,7 +153,7 @@
       : upcoming.filter((e) => e.type === t).length;
     const what = t === "Internship" ? "open" : "upcoming";
     return `<button class="cat" type="button" data-type="${t}" aria-pressed="false">
-      <span class="cat-icon">${icon(t)}</span>
+      ${t === "TEDx" ? '<img class="cat-logo" src="assets/tedx-logo.png" alt="" width="200" height="116" />' : `<span class="cat-icon">${icon(t)}</span>`}
       <span><b>${tedx(label)}</b><span>${n} ${what} · ${blurb}</span></span>
     </button>`;
   }).join("");

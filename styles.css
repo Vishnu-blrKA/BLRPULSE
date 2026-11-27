@@ -219,6 +219,7 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 [data-type="Wellness Fest"] { --c: var(--pink); --c-ink: var(--ink); }
 [data-type="Yoga"]       { --c: var(--sky);    --c-ink: var(--ink); }
 .cat[data-type="Internship"] { --c: var(--sky); --c-ink: var(--ink); }
+.cat[data-type="TEDx"] { --c: #000; --c-ink: #fff; } /* black so the TEDx logo blends in */
 
 /* ─── Browse: tilted colour cards ───────────────────────── */
 .categories { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 24px; max-width: 1180px; margin: 0 auto; }
@@ -254,6 +255,8 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 
 /* TEDx note beside the tabs; .lc keeps the lowercase x in uppercase headings */
 .lc { text-transform: none; }
+.tedx-logo { display: block; width: clamp(120px, 14vw, 170px); height: auto; margin: 0 auto 18px; }
+.cat-logo { display: block; width: 84px; height: auto; }
 .disclaimer { margin: 0 0 0 auto; max-width: 440px; font-size: 0.82rem; color: var(--muted); text-align: right; }
 .disclaimer a { color: var(--link); }
 @media (max-width: 760px) { .disclaimer { margin-left: 0; text-align: left; } }
