@@ -22,6 +22,8 @@
       <a href="#browse">Browse</a>
       <a href="#events">Events</a>
       <a href="#internships">Internships</a>
+      <a href="#talks">TEDx</a>
+      <a href="#wellness">Wellness</a>
     </nav>
     <a href="#submit" class="hbox contact"><span class="dot" aria-hidden="true"></span>List yours</a>
   </header>
@@ -29,7 +31,7 @@
   <!-- ─── Hero ─── -->
   <section class="hero light">
     <div class="wrap hero-inner">
-      <p class="kicker">Hackathons, tech fests,<br />meetups &amp; internships</p>
+      <p class="kicker">Hackathons, expos &amp; internships<br />for every engineering branch</p>
       <h1>Every opportunity<br />in <span class="serif">Bangalore</span></h1>
 
       <form class="search-box" id="search-form" role="search">
@@ -80,6 +82,11 @@
         <h2>Browse <span class="serif">by type</span></h2>
       </div>
       <div class="categories" id="categories"></div>
+
+      <div class="branch-block">
+        <p class="kicker">Or pick your branch</p>
+        <div class="branch-chips" id="branches" role="group" aria-label="Filter events by branch"></div>
+      </div>
     </div>
   </section>
 
@@ -101,6 +108,11 @@
           <div class="select-wrap">
             <label for="type" class="sr-only">Event type</label>
             <select id="type"><option value="">All types</option></select>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="select-wrap">
+            <label for="branch" class="sr-only">Branch</label>
+            <select id="branch"><option value="">All branches</option></select>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </div>
           <div class="select-wrap">
@@ -183,11 +195,72 @@
     </div>
   </section>
 
+  <!-- ─── TEDx talks ─── -->
+  <section class="section dark" id="talks">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Independent TEDx events across<br />Bengaluru's colleges and neighbourhoods.</p>
+        <h2>TED<span class="lc">x</span> <span class="serif">talks</span></h2>
+      </div>
+
+      <div class="filterbar">
+        <div class="tabs" role="tablist" aria-label="When">
+          <button class="tab" role="tab" data-twhen="upcoming" aria-selected="true">Upcoming</button>
+          <button class="tab" role="tab" data-twhen="past" aria-selected="false">Past</button>
+        </div>
+        <p class="disclaimer">Listed from <a href="https://www.ted.com/tedx/events" target="_blank" rel="noopener">ted.com</a>. Each TEDx event is independently organised; BLRPULSE is not affiliated with TED.</p>
+      </div>
+
+      <p class="result-count" id="tcount" aria-live="polite"></p>
+      <div class="grid" id="tgrid"></div>
+      <div class="empty" id="tempty" hidden>
+        <h3>No TEDx events match</h3>
+        <p id="tempty-hint">Check the Past tab, or try another search.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Wellness ─── -->
+  <section class="section light" id="wellness">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Marathons, runs, rides and fitness days.<br />Because burnout isn't a skill.</p>
+        <h2>Well<span class="serif">ness</span></h2>
+      </div>
+
+      <div class="filterbar">
+        <div class="tabs" role="tablist" aria-label="When">
+          <button class="tab" role="tab" data-wwhen="upcoming" aria-selected="true">Upcoming</button>
+          <button class="tab" role="tab" data-wwhen="past" aria-selected="false">Past</button>
+        </div>
+        <div class="selects">
+          <div class="select-wrap">
+            <label for="wtype" class="sr-only">Wellness type</label>
+            <select id="wtype"><option value="">All activities</option></select>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <button class="clear-btn" id="wclear" type="button" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            Clear filters
+          </button>
+        </div>
+      </div>
+
+      <p class="result-count" id="wcount" aria-live="polite"></p>
+      <div class="grid" id="wgrid"></div>
+      <div class="empty" id="wempty" hidden>
+        <h3>No wellness events match</h3>
+        <p id="wempty-hint">Try another activity, or check the Past tab.</p>
+        <button class="btn-ghost" id="wempty-clear" type="button">Clear all filters</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ─── Submit CTA + footer ─── -->
   <section class="cta dark" id="submit">
     <div class="wrap">
       <h2>Got something<br /><span class="serif">to list?</span></h2>
-      <p>Hackathon, tech fest, meetup or internship — send the details and the application link. Listing is free.</p>
+      <p>Hackathon, tech fest, internship or a run — send the details and the application link. Listing is free.</p>
       <a class="btn" href="mailto:hello@example.com?subject=Listing%20-%20BLRPULSE">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         Submit a listing
@@ -204,6 +277,8 @@
         <a href="#browse">Browse</a>
         <a href="#events">Events</a>
         <a href="#internships">Internships</a>
+        <a href="#talks">TEDx talks</a>
+        <a href="#wellness">Wellness</a>
       </div>
       <div class="footer-col">
         <h3>List with us</h3>
@@ -232,6 +307,8 @@
 
   <script src="events.js"></script>
   <script src="internships.js"></script>
+  <script src="wellness.js"></script>
+  <script src="talks.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

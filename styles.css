@@ -11,6 +11,8 @@
   --red: #f44a32;
   --orange: #ff5f04;
   --sky: #c0deee;
+  --mint: #7ee0b5;
+  --lime: #c8f169;
   --green: #15803d;
   --green-bright: #4ade80;
 
@@ -208,10 +210,19 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 [data-type="Workshop"]   { --c: var(--yellow); --c-ink: var(--ink); }
 [data-type="Conference"] { --c: var(--red);    --c-ink: var(--ink); }
 [data-type="Internship"] { --c: var(--blue);   --c-ink: #fff; }
+[data-type="Expo"]       { --c: var(--mint);   --c-ink: var(--ink); }
+[data-type="Wellness"]   { --c: var(--lime);   --c-ink: var(--ink); }
+[data-type="TEDx"]       { --c: var(--red);    --c-ink: var(--ink); }
+[data-type="Marathon"]   { --c: var(--lime);   --c-ink: var(--ink); }
+[data-type="Run"]        { --c: var(--mint);   --c-ink: var(--ink); }
+[data-type="Cycling"]    { --c: var(--yellow); --c-ink: var(--ink); }
+[data-type="Wellness Fest"] { --c: var(--pink); --c-ink: var(--ink); }
+[data-type="Yoga"]       { --c: var(--sky);    --c-ink: var(--ink); }
 .cat[data-type="Internship"] { --c: var(--sky); --c-ink: var(--ink); }
 
 /* ─── Browse: tilted colour cards ───────────────────────── */
-.categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; max-width: 1080px; margin: 0 auto; }
+.categories { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 24px; max-width: 1180px; margin: 0 auto; }
+.categories .cat { flex: 0 1 calc((100% - 48px) / 3); min-width: 0; }
 .cat {
   display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 36px;
   min-height: 210px; padding: 22px; text-align: left; cursor: pointer;
@@ -227,6 +238,29 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 .cat-icon .icon { width: 22px; height: 22px; }
 .cat b { display: block; font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.045em; line-height: 0.92; }
 .cat > span:last-child > span { display: block; margin-top: 8px; font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.1; }
+
+/* Branch chips under the category tiles */
+.branch-block { margin-top: clamp(48px, 6vw, 72px); text-align: center; }
+.branch-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 900px; margin: 0 auto; }
+.branch-chip {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px;
+  background: transparent; color: var(--fg); border: 2px solid var(--fg); cursor: pointer;
+  font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  transition: background-color .2s, color .2s;
+}
+.branch-chip span { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.branch-chip:hover, .branch-chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.branch-chip:hover span, .branch-chip[aria-pressed="true"] span { color: inherit; opacity: .75; }
+
+/* TEDx note beside the tabs; .lc keeps the lowercase x in uppercase headings */
+.lc { text-transform: none; }
+.disclaimer { margin: 0 0 0 auto; max-width: 440px; font-size: 0.82rem; color: var(--muted); text-align: right; }
+.disclaimer a { color: var(--link); }
+@media (max-width: 760px) { .disclaimer { margin-left: 0; text-align: left; } }
+
+/* Branch labels on event cards */
+.branches { display: flex; flex-wrap: wrap; gap: 6px; }
+.branches span { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 7px; background: var(--fg); color: var(--bg); }
 
 /* ─── Filter bar ────────────────────────────────────────── */
 .filterbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
@@ -340,7 +374,7 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 @media (max-width: 960px) {
   .why-grid { grid-template-columns: 1fr; }
   .quote blockquote { min-height: 0; }
-  .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .categories .cat { flex-basis: calc((100% - 24px) / 2); }
   .selects { margin-left: 0; }
   .footer-inner { grid-template-columns: 1fr 1fr; }
   .footer-inner .wordmark { grid-column: 1 / -1; }
@@ -355,6 +389,7 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
   .hero { padding-top: 90px; }
   .stat { padding: 16px 12px; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
   .categories { gap: 18px 14px; }
+  .categories .cat { flex-basis: calc((100% - 14px) / 2); }
   .cat { min-height: 170px; padding: 14px; gap: 20px; }
   .cat b { font-size: 1.32rem; }
   .cat > span:last-child > span { font-size: 1.02rem; }

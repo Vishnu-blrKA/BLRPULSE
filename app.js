@@ -25,7 +25,18 @@
     Meetup: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
     Workshop: '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
     Internship: '<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+    Marathon: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    Run: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    Cycling: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+    Wellness: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    "Wellness Fest": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    Yoga: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    TEDx: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+    Expo: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
   };
+
+  // Engineering branches, in the order they are shown. Each event lists the ones it suits in `branches`.
+  const BRANCHES = ["CS & IT", "Electronics", "Electrical", "Mechanical", "Civil", "Biotech", "Aerospace", "Chemical"];
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.calendar}</svg>`;
 
   // ─── Helpers ──────────────────────────────────────────────
@@ -36,6 +47,8 @@
   const fmt = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
   const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Keep the lowercase "x" in "TEDx" inside uppercase headings
+  const tedx = (s) => esc(s).replace(/TEDx/g, 'TED<span class="lc">x</span>');
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const matches = (q, fields) => !q || fields.join(" ").toLowerCase().includes(q);
   const fill = (sel, values) =>
@@ -63,8 +76,14 @@
   );
   const iOpen = (i) => !i.applyDeadline || daysUntil(i.applyDeadline) >= 0;
 
+  const wellness = (window.WELLNESS || []).slice().sort((a, b) => parse(a.startDate) - parse(b.startDate));
+  const wUpcoming = wellness.filter((e) => !isPast(e));
+
+  const talks = (window.TALKS || []).slice().sort((a, b) => parse(a.startDate) - parse(b.startDate));
+  const tUpcoming = talks.filter((e) => !isPast(e));
+
   // ─── State ────────────────────────────────────────────────
-  const state = { q: "", type: "", area: "", cost: "", when: "upcoming", field: "", mode: "", pay: "", istatus: "open" };
+  const state = { q: "", type: "", branch: "", area: "", cost: "", when: "upcoming", field: "", mode: "", pay: "", istatus: "open", wwhen: "upcoming", wtype: "", twhen: "upcoming" };
 
   // ─── Hero quotes ──────────────────────────────────────────
   const QUOTES = [
@@ -103,9 +122,11 @@
 
   // ─── Static UI built from data ────────────────────────────
   fill($("type"), events.map((e) => e.type));
+  BRANCHES.forEach((b) => $("branch").insertAdjacentHTML("beforeend", `<option value="${esc(b)}">${esc(b)}</option>`));
   fill($("area"), events.map((e) => e.area));
   fill($("field"), internships.map((i) => i.field));
   fill($("mode"), internships.map((i) => i.mode));
+  fill($("wtype"), wellness.map((e) => e.type));
 
   $("stats").innerHTML = [
     [upcoming.filter((e) => e.type === "Hackathon").length, "hackathons"],
@@ -120,15 +141,27 @@
     ["Internship", "Internships", "Stipends & deadlines"],
     ["Meetup", "Meetups", "Talks & networking"],
     ["Workshop", "Workshops", "Hands-on learning"],
-    ["Conference", "Conferences", "Full-day tracks"],
+    ["Conference", "Conferences", "Talks & research"],
+    ["Expo", "Expos", "Industry shows & exhibitions"],
+    ["TEDx", "TEDx Talks", "Independent talks"],
+    ["Wellness", "Wellness", "Runs, rides & fitness"],
   ];
   $("categories").innerHTML = CATS.map(([t, label, blurb]) => {
-    const n = t === "Internship" ? internships.filter(iOpen).length : upcoming.filter((e) => e.type === t).length;
+    const n = t === "Internship" ? internships.filter(iOpen).length
+      : t === "Wellness" ? wUpcoming.length
+      : t === "TEDx" ? tUpcoming.length
+      : upcoming.filter((e) => e.type === t).length;
     const what = t === "Internship" ? "open" : "upcoming";
     return `<button class="cat" type="button" data-type="${t}" aria-pressed="false">
       <span class="cat-icon">${icon(t)}</span>
-      <span><b>${label}</b><span>${n} ${what} · ${blurb}</span></span>
+      <span><b>${tedx(label)}</b><span>${n} ${what} · ${blurb}</span></span>
     </button>`;
+  }).join("");
+
+  // Branch chips: how many upcoming events suit each branch
+  $("branches").innerHTML = BRANCHES.map((b) => {
+    const n = upcoming.filter((e) => (e.branches || []).includes(b)).length;
+    return `<button class="branch-chip" type="button" data-branch="${esc(b)}" aria-pressed="false">${esc(b)}<span>${n}</span></button>`;
   }).join("");
 
   // Popular searches: most-used tags/skills across upcoming events + open internships
@@ -164,14 +197,15 @@
       <article class="card" data-type="${esc(e.type)}">
         <div class="card-top">
           <div class="pills">
-            <span class="type-pill">${icon(e.type)}${esc(e.type)}</span>${e.free ? '<span class="free-pill">Free</span>' : ""}
+            <span class="type-pill">${icon(e.type)}<span>${tedx(e.type)}</span></span>${e.free ? '<span class="free-pill">Free</span>' : ""}
           </div>
           <div class="date-badge" aria-hidden="true"><span class="m">${MONTHS[s.getMonth()]}</span><span class="d">${s.getDate()}</span></div>
         </div>
         ${e.company ? `<div class="host">${icon("building")}Hosted by <b>${esc(e.company)}</b></div>` : ""}
-        <h3>${esc(e.name)}</h3>
+        <h3>${tedx(e.name)}</h3>
         <p class="organiser">by ${esc(e.organiser)}</p>
         <p class="desc">${esc(e.description)}</p>
+        ${(e.branches || []).length ? `<div class="branches"><span class="sr-only">Branches: </span>${e.branches.map((b) => `<span>${esc(b)}</span>`).join("")}</div>` : ""}
         <ul class="meta">
           <li>${icon("calendar")}<span>${range}${e.time ? ` · ${esc(e.time)}` : ""}</span></li>
           <li>${icon("pin")}<span>${e.venueTBA
@@ -180,6 +214,7 @@
           <li>${icon("ticket")}<span>${e.free === true ? "Free entry" : esc(e.price || (e.free === false ? "Paid" : "Cost on the official page"))}</span></li>
           ${e.prize ? `<li>${icon("trophy")}<span>${esc(e.prize)}</span></li>` : ""}
           ${e.teamSize ? `<li>${icon("users")}<span>Teams of ${esc(e.teamSize)}</span></li>` : ""}
+          ${e.distances ? `<li>${icon("Run")}<span>${esc(e.distances)}</span></li>` : ""}
         </ul>
         ${deadlineHTML(e.applyDeadline)}
         <div class="tags">${(e.tags || []).map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
@@ -236,10 +271,11 @@
       if (state.when === "open" && !isOpen(e)) return false;
       if (state.when === "past" && !isPast(e)) return false;
       if (state.type && e.type !== state.type) return false;
+      if (state.branch && !(e.branches || []).includes(state.branch)) return false;
       if (state.area && e.area !== state.area) return false;
       if (state.cost === "free" && !e.free) return false;
       if (state.cost === "paid" && e.free !== false) return false;
-      return matches(eq, [e.name, e.organiser, e.company, e.description, e.venue, e.area, e.type, ...(e.tags || [])]);
+      return matches(eq, [e.name, e.organiser, e.company, e.description, e.venue, e.area, e.type, ...(e.branches || []), ...(e.tags || [])]);
     });
     if (state.when === "past") list = list.reverse();
     if (state.when === "open") list.sort((a, b) => parse(a.applyDeadline || a.startDate) - parse(b.applyDeadline || b.startDate));
@@ -247,10 +283,12 @@
     $("grid").innerHTML = list.map(eventCard).join("");
     $("count").textContent = `Showing ${plural(list.length, "event")}`;
     $("empty").hidden = list.length > 0;
-    $("clear").hidden = !(state.q || state.type || state.area || state.cost);
+    $("clear").hidden = !(state.q || state.type || state.branch || state.area || state.cost);
     $("empty-hint").textContent = state.q
       ? `Nothing for “${state.q}”. Try a broader word like “AI” or “web”, or check the Past tab.`
-      : "Try another area or type, or check the Past tab.";
+      : state.branch
+        ? `No ${state.branch} events listed yet. Know one? Send it with “Submit a listing” below.`
+        : "Try another area or type, or check the Past tab.";
   }
 
   function renderInternships() {
@@ -271,12 +309,46 @@
     $("iempty-hint").textContent = state.q ? `Nothing for “${state.q}”. Try a skill like “Python” or a field like “Design”.` : "Try another field or work mode.";
   }
 
+  function renderWellness() {
+    const q = state.q.toLowerCase();
+    let list = wellness.filter((e) => {
+      if (state.wwhen === "upcoming" && isPast(e)) return false;
+      if (state.wwhen === "past" && !isPast(e)) return false;
+      if (state.wtype && e.type !== state.wtype) return false;
+      return matches(q, ["wellness", e.name, e.organiser, e.description, e.venue, e.area, e.type, e.distances, ...(e.tags || [])]);
+    });
+    if (state.wwhen === "past") list = list.reverse();
+    $("wgrid").innerHTML = list.map(eventCard).join("");
+    $("wcount").textContent = `Showing ${list.length} wellness event${list.length === 1 ? "" : "s"}`;
+    $("wempty").hidden = list.length > 0;
+    $("wclear").hidden = !(state.q || state.wtype);
+    $("wempty-hint").textContent = state.q ? `Nothing for “${state.q}”. Try “run”, “10K” or “cycling”.` : "Try another activity, or check the Past tab.";
+  }
+
+  function renderTalks() {
+    const q = state.q.toLowerCase();
+    let list = talks.filter((e) => {
+      if (state.twhen === "upcoming" && isPast(e)) return false;
+      if (state.twhen === "past" && !isPast(e)) return false;
+      return matches(q, ["tedx", "talks", e.name, e.organiser, e.description, e.venue, e.area, ...(e.tags || [])]);
+    });
+    if (state.twhen === "past") list = list.reverse();
+    $("tgrid").innerHTML = list.map(eventCard).join("");
+    $("tcount").textContent = `Showing ${list.length} TEDx event${list.length === 1 ? "" : "s"}`;
+    $("tempty").hidden = list.length > 0;
+  }
+
   function render() {
     renderEvents();
     renderInternships();
+    renderTalks();
+    renderWellness();
     // Sync controls with state
     $("search").value !== state.q && ($("search").value = state.q);
-    ["type", "area", "cost", "field", "mode", "pay"].forEach((id) => ($(id).value = state[id]));
+    ["type", "branch", "area", "cost", "field", "mode", "pay", "wtype"].forEach((id) => ($(id).value = state[id]));
+    document.querySelectorAll(".tab[data-wwhen]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.wwhen === state.wwhen)));
+    document.querySelectorAll(".tab[data-twhen]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.twhen === state.twhen)));
+    document.querySelectorAll(".branch-chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.branch === state.branch)));
     document.querySelectorAll(".cat").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.type === state.type)));
     document.querySelectorAll(".tab[data-when]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.when === state.when)));
     document.querySelectorAll(".tab[data-istatus]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.istatus === state.istatus)));
@@ -287,20 +359,34 @@
   const searchTarget = () => {
     const q = state.q.toLowerCase();
     if (q.startsWith("intern")) return "internships";
-    // If events has nothing but internships do, jump to internships
-    return $("grid").children.length === 0 && $("igrid").children.length > 0 ? "internships" : "events";
+    // Jump to the first section that has results, in page order
+    if ($("grid").children.length) return "events";
+    if ($("igrid").children.length) return "internships";
+    if ($("tgrid").children.length) return "talks";
+    if ($("wgrid").children.length) return "wellness";
+    return "events";
   };
 
   // ─── Wiring ───────────────────────────────────────────────
   $("search").addEventListener("input", (ev) => set({ q: ev.target.value.trim() }));
   $("search-form").addEventListener("submit", (ev) => { ev.preventDefault(); goTo(searchTarget()); });
-  ["type", "area", "cost", "field", "mode", "pay"].forEach((id) => $(id).addEventListener("change", (ev) => set({ [id]: ev.target.value })));
+  ["type", "branch", "area", "cost", "field", "mode", "pay", "wtype"].forEach((id) => $(id).addEventListener("change", (ev) => set({ [id]: ev.target.value })));
+  document.querySelectorAll(".tab[data-wwhen]").forEach((b) => b.addEventListener("click", () => set({ wwhen: b.dataset.wwhen })));
+  document.querySelectorAll(".tab[data-twhen]").forEach((b) => b.addEventListener("click", () => set({ twhen: b.dataset.twhen })));
+  $("branches").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".branch-chip");
+    if (!b) return;
+    set({ branch: state.branch === b.dataset.branch ? "" : b.dataset.branch });
+    goTo("events");
+  });
   document.querySelectorAll(".tab[data-when]").forEach((b) => b.addEventListener("click", () => set({ when: b.dataset.when })));
   document.querySelectorAll(".tab[data-istatus]").forEach((b) => b.addEventListener("click", () => set({ istatus: b.dataset.istatus })));
   $("categories").addEventListener("click", (ev) => {
     const b = ev.target.closest(".cat");
     if (!b) return;
     if (b.dataset.type === "Internship") { goTo("internships"); return; }
+    if (b.dataset.type === "Wellness") { goTo("wellness"); return; }
+    if (b.dataset.type === "TEDx") { goTo("talks"); return; }
     set({ type: state.type === b.dataset.type ? "" : b.dataset.type });
     goTo("events");
   });
@@ -310,12 +396,15 @@
     set({ q: b.dataset.q });
     goTo(searchTarget());
   });
-  const clearEvents = () => set({ q: "", type: "", area: "", cost: "" });
+  const clearEvents = () => set({ q: "", type: "", branch: "", area: "", cost: "" });
   const clearInterns = () => set({ q: "", field: "", mode: "", pay: "" });
   $("clear").addEventListener("click", clearEvents);
   $("empty-clear").addEventListener("click", clearEvents);
   $("iclear").addEventListener("click", clearInterns);
   $("iempty-clear").addEventListener("click", clearInterns);
+  const clearWellness = () => set({ q: "", wtype: "" });
+  $("wclear").addEventListener("click", clearWellness);
+  $("wempty-clear").addEventListener("click", clearWellness);
 
   render();
 })();
