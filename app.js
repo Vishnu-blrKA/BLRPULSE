@@ -54,6 +54,11 @@
   const fill = (sel, values) =>
     [...new Set(values)].sort().forEach((v) => sel.insertAdjacentHTML("beforeend", `<option value="${esc(v)}">${esc(v)}</option>`));
   const mapsURL = (place) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place}, Bengaluru`)}`;
+  // Small embedded map for a card. Lazy-loaded, so maps only load as cards scroll into view.
+  const mapTile = (e) => e.venueTBA
+    ? `<div class="card-map card-map-empty">${icon("pin")}<span>Venue not announced yet</span></div>`
+    : `<iframe class="card-map" title="Map of ${esc(e.venue)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q=${encodeURIComponent(`${e.venue}, ${e.area}, Bengaluru`)}&z=15&output=embed"></iframe>`;
 
   function deadlineHTML(deadline, verb = "apply") {
     if (!deadline) return "";
@@ -216,6 +221,7 @@
           ${e.teamSize ? `<li>${icon("users")}<span>Teams of ${esc(e.teamSize)}</span></li>` : ""}
           ${e.distances ? `<li>${icon("Run")}<span>${esc(e.distances)}</span></li>` : ""}
         </ul>
+        ${mapTile(e)}
         ${deadlineHTML(e.applyDeadline)}
         <div class="tags">${(e.tags || []).map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
         <div class="card-actions">
