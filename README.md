@@ -24,7 +24,13 @@ All listings live in one Supabase table, `listings`. Each row has a `kind` (even
 ## How listings stay up to date
 
 - **The "List yours" form** saves a submission as *pending*. Approve, edit or reject it at **/admin**.
-- **Every night (3:00 AM IST)** a GitHub Action checks company job boards and TED's directory. New finds are saved as *pending* for you to approve; internships taken off a job board are marked *closed*; changed TEDx dates are updated. The run's summary in the repo's **Actions** tab lists everything, including Apply links that look broken.
+- **Every 6 hours** a GitHub Action (*Listing update*) looks for new listings:
+  - **Events** from the Meetup groups and Luma city pages in `scripts/sources.json` (Bengaluru, in-person, next 90 days; Luma events only if they look tech-related).
+  - **Internships** from company job boards, and **TEDx** talks from TED's directory.
+
+  New finds are saved as *pending* for you to approve at /admin, so nothing goes live on its own. Internships taken off a job board are marked *closed*; changed TEDx dates are updated. The run's summary in the repo's **Actions** tab lists everything, including Apply links that look broken.
+
+  To follow another Meetup group, add it to `meetup` in `scripts/sources.json` (the part after `meetup.com/` in its URL, and a display name).
 
 ## One-time setup
 
@@ -66,6 +72,7 @@ npm run build      # what Vercel runs
 Run the nightly update by hand (needs the two secrets in your shell):
 
 ```bash
-node scripts/update-listings.mjs --dry   # show what would change
+node scripts/update-listings.mjs --dry                 # show what would change
+node scripts/update-listings.mjs --dry --only=events   # just the event feeds
 node scripts/update-listings.mjs         # make the changes
 ```

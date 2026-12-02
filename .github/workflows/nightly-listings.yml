@@ -1,12 +1,12 @@
-# Every night at 3:00 AM IST: look for new internships and TEDx events, close internships
-# that were taken down, and check Apply links. New items are saved to Supabase as
+# Every 6 hours (3 and 9, AM and PM, IST): look for new events (Meetup, Luma), internships and
+# TEDx talks, close internships that were taken down, and check Apply links. New items are saved to Supabase as
 # "pending" and only go live once approved at https://blrpulse.vercel.app/admin.
 # The run's summary (Actions tab) lists everything it did.
-name: Nightly listing update
+name: Listing update
 
 on:
   schedule:
-    - cron: "30 21 * * *" # 21:30 UTC = 03:00 IST
+    - cron: "30 3,9,15,21 * * *" # 09:00, 15:00, 21:00 and 03:00 IST
   workflow_dispatch: # lets you run it any time from the Actions tab
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
 
       - run: npm ci
 
-      - name: Check job boards, TED and Apply links
+      - name: Check event feeds, job boards, TED and Apply links
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

@@ -32,7 +32,7 @@ function SignIn() {
 
 function Row({ r, onChanged }) {
   const [text, setText] = useState(() => JSON.stringify(r.data, null, 2));
-  const [open, setOpen] = useState(r.status === "pending");
+  const [open, setOpen] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -102,6 +102,13 @@ function Dashboard({ session }) {
   );
 
   const shown = rows.filter((r) => !q || JSON.stringify(r.data).toLowerCase().includes(q.toLowerCase()));
+
+  // Publish every pending item currently shown (use the filter box to narrow it first).
+  async function approveAll() {
+    if (!confirm(`Publish all ${shown.length} items shown? They go live on the site straight away.`)) return;
+    const { error } = await supabase.from("listings").update({ status: "published" }).in("id", shown.map((r) => r.id));
+    if (error) alert(error.message); else setTick((n) => n + 1);
+  }
   return (
     <>
       <div className="adm-bar">
@@ -109,7 +116,10 @@ function Dashboard({ session }) {
         <input type="search" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />
         <span>{session.user.email} · <button className="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button></span>
       </div>
-      <p className="adm-count">{shown.length} {tab}</p>
+      <p className="adm-count">
+        {shown.length} {tab}
+        {tab === "pending" && shown.length > 1 && <> · <button className="adm-link" onClick={approveAll}>Approve all {shown.length}</button></>}
+      </p>
       {shown.map((r) => <Row key={r.id + r.updated_at} r={r} onChanged={() => setTick((n) => n + 1)} />)}
     </>
   );

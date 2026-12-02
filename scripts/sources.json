@@ -67,5 +67,34 @@
     "juspay": "Juspay",
     "slice": "slice",
     "jar": "Jar"
-  }
+  },
+  "_comment_events": "Event feeds. meetup: Meetup group (the part after meetup.com/ in the group URL) → organiser name. luma: Luma city pages (luma.com/<city>); only tech-looking events are taken from them.",
+  "meetup": {
+    "futureofdata-bangalore": "Future of Data: Bangalore",
+    "bangalorejug": "Bangalore Java User Group",
+    "confidential-computing-bangalore-community": "Confidential Computing Bangalore Community",
+    "deeptechstars": "AI Meetups by Deep Tech Stars",
+    "data-ai-forum": "Data and AI Forum",
+    "lspe-in": "Large Scale Production Engineering – India Forum",
+    "bangpypers": "BangPypers – Bangalore Python Users Group",
+    "dotnetblr": "DotNet Bangalore",
+    "devday_bangalore": "DevDay – Bangalore",
+    "azure-sql-bangalore-user-group-meetup": "Azure SQL Bangalore User Group",
+    "softwarearchitectsbangalore": "Software Architects Bangalore",
+    "platform-resilience-engineering-meetup-group": "Platform Engineering & Resilience Engineering Meetup",
+    "ksug-in": "KSUG.AI India",
+    "awsugblr": "AWS User Group Bengaluru",
+    "Golang-Bangalore": "Golang Bangalore",
+    "reactjs-bangalore": "ReactJS Bangalore",
+    "Docker-Bangalore": "Docker Bangalore",
+    "pydata-bangalore": "PyData Bangalore",
+    "Bangalore-Machine-Learning-Meetup": "Bangalore Machine Learning Meetup",
+    "bangalore-elixir-meetup": "Bangalore Elixir Meetup",
+    "Bangalore-DevOps-Meetup": "DevOps Bangalore",
+    "flutter-bangalore": "Flutter Bangalore",
+    "owasp-bangalore-chapter": "OWASP Bangalore Chapter"
+  },
+  "luma": [
+    "bengaluru"
+  ]
 }

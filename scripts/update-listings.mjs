@@ -2,8 +2,10 @@
 //
 //   node scripts/update-listings.mjs          → makes the changes and writes a report
 //   node scripts/update-listings.mjs --dry    → only prints what would change
+//   add --only=events (or internships, talks, links) to run just one part
 //
 // Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (GitHub secrets; never in the site).
+// A --dry run also works with SUPABASE_ANON_KEY (it can only see published listings).
 //
 // What it does:
 //   1. Internships: checks the company job boards in scripts/sources.json for Bangalore
@@ -11,22 +13,28 @@
 //      published ones the board no longer shows are marked *closed*.
 //   2. TEDx: reads TED's official event directory for public Bengaluru TEDx events.
 //      New ones are added as pending; dates TED has changed are updated in place.
-//   3. Links: checks every other Apply link and reports ones that look broken.
+//   3. Events: reads Meetup group calendars and Luma's Bengaluru page (scripts/sources.json)
+//      for upcoming events. New ones are added as pending.
+//   4. Links: checks every other Apply link and reports ones that look broken.
 import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { todayIST } from "./lib/data.mjs";
+import { fetchFeedEvents } from "./lib/event-feeds.mjs";
 
 const DRY = process.argv.includes("--dry");
+const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7);
+const runs = (part) => !ONLY || ONLY === part;
 const UA = { "User-Agent": "BLRPULSE-listings-bot (+https://blrpulse.vercel.app)" };
 const TODAY = todayIST();
 const report = { added: [], removed: [], changed: [], links: [], warnings: [] };
 
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-  console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first.");
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY } = process.env;
+const KEY = SUPABASE_SERVICE_ROLE_KEY || (DRY ? SUPABASE_ANON_KEY : "");
+if (!SUPABASE_URL || !KEY) {
+  console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first (or SUPABASE_ANON_KEY for a --dry run).");
   process.exit(1);
 }
-const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const db = createClient(SUPABASE_URL, KEY, { auth: { persistSession: false } });
 
 // Every listing of a kind, whatever its status, so rejected items are never re-added.
 async function rowsOf(kind) {
@@ -216,7 +224,23 @@ async function updateTalks() {
   }
 }
 
-// ─── 3. Link check ──────────────────────────────────────────
+// ─── 3. Events from Meetup and Luma ─────────────────────────
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+async function updateEvents() {
+  const sources = JSON.parse(readFileSync("scripts/sources.json", "utf8"));
+  const rows = await rowsOf("event");
+  const links = new Set(rows.map((r) => r.data.applyLink));
+  const names = new Set(rows.map((r) => `${norm(r.data.name)}|${r.data.startDate}`));
+  const found = await fetchFeedEvents(sources, TODAY, report.warnings);
+  for (const e of found) {
+    if (links.has(e.applyLink) || names.has(`${norm(e.name)}|${e.startDate}`)) continue;
+    report.added.push(`${e.type}: **${e.name}** on ${e.startDate} (${e.area}) — [page](${e.applyLink}) (pending review)`);
+    await write(db.from("listings").insert({ kind: "event", status: "pending", source: "feed", data: e }), e.name);
+  }
+}
+
+// ─── 4. Link check ──────────────────────────────────────────
 async function checkLinks() {
   const links = [];
   const { data, error } = await db.from("listings").select("data").eq("status", "published");
@@ -244,9 +268,10 @@ async function checkLinks() {
 }
 
 // ─── Run ────────────────────────────────────────────────────
-await updateInternships();
-await updateTalks();
-await checkLinks();
+if (runs("internships")) await updateInternships();
+if (runs("talks")) await updateTalks();
+if (runs("events")) await updateEvents();
+if (runs("links")) await checkLinks();
 
 const lines = [`Nightly listing update for ${TODAY}.`, ""];
 const section = (title, arr) => { if (arr.length) lines.push(`### ${title}`, ...arr.map((x) => `- ${x}`), ""); };
