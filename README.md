@@ -1,47 +1,71 @@
 # BLRPULSE
 
-A website where all of Bengaluru's tech events, internships, TEDx talks and wellness events are listed in one place. Live at https://blrpulse.vercel.app.
+A website where all of Bengaluru's tech events, internships, TEDx talks and wellness events are listed in one place, in English and Kannada. Live at https://blrpulse.vercel.app.
 
 ## How it's built
 
-A plain HTML, CSS and JavaScript site hosted on Vercel. Every push to `main` goes live automatically.
+A **React** site (built with Vite) on **Vercel**, with listings stored in **Supabase**. Every push to `main` goes live automatically.
 
-| File | What it holds |
+| Where | What it holds |
 | --- | --- |
-| `index.html`, `styles.css`, `app.js` | The page, its styling and its behaviour |
-| `events.js`, `internships.js`, `wellness.js`, `talks.js` | The listings (plain data, safe to edit by hand) |
-| `api/submit.js` | Receives the "List yours" form and files it as a GitHub issue |
+| `src/App.jsx`, `src/components/` | The page and its sections, cards and form |
+| `src/admin/Admin.jsx` | The admin page at `/admin` for approving submissions |
+| `src/i18n.js` | Every piece of site text, in English (`en`) and Kannada (`kn`) |
+| `src/styles.css` | The styling |
+| `src/lib/` | Supabase connection, filters, dates, the form-to-listing mapping |
+| `supabase/schema.sql` | The database table and its security rules |
+| `supabase/seed.sql` | The original listings, to load once (made by `npm run seed` from `data/`) |
 | `scripts/update-listings.mjs` | The nightly update (job boards, TED, link checks) |
 | `scripts/sources.json` | Which company job boards the nightly update checks |
-| `scripts/add-submission.mjs` | Turns an approved submission into a listing |
-| `.github/workflows/` | The two GitHub Actions that run the scripts |
+| `legacy-*` | The old plain-HTML site, kept for reference |
+
+All listings live in one Supabase table, `listings`. Each row has a `kind` (event, internship, wellness, talk), a `status` (published, pending, rejected, closed) and the listing itself as JSON in `data`. The public site only ever sees published rows.
 
 ## How listings stay up to date
 
-**Every night (3:00 AM IST)** the *Nightly listing update* action:
-- checks the company job boards in `scripts/sources.json` for Bangalore internships, adding new ones and removing closed ones;
-- reads TED's event directory for new public Bengaluru TEDx events and changed dates;
-- checks every other Apply link and lists any that look broken.
-
-If anything changed, it opens (or updates) one pull request called **Listing update**. Merge it to publish; close it to skip. Run it any time from the repo's **Actions** tab → *Nightly listing update* → **Run workflow**.
-
-**When someone submits the "List yours" form**, it becomes a GitHub issue labelled `submission`. Check the details, fix the JSON block in the issue if needed, then add the `approved` label. A pull request appears; merge it to publish.
+- **The "List yours" form** saves a submission as *pending*. Approve, edit or reject it at **/admin**.
+- **Every night (3:00 AM IST)** a GitHub Action checks company job boards and TED's directory. New finds are saved as *pending* for you to approve; internships taken off a job board are marked *closed*; changed TEDx dates are updated. The run's summary in the repo's **Actions** tab lists everything, including Apply links that look broken.
 
 ## One-time setup
 
-1. **Let the actions open pull requests.** On GitHub: repo **Settings → Actions → General → Workflow permissions** → tick **Allow GitHub Actions to create and approve pull requests** → **Save**.
-2. **Connect the form to GitHub.**
-   1. On GitHub: your profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-   2. Name it `blrpulse-submissions`, pick an expiry, set **Repository access → Only select repositories → BLRPULSE**.
-   3. Under **Repository permissions**, set **Issues** to **Read and write**. Leave everything else as is. Generate it and copy it.
-   4. On Vercel: the `blrpulse` project → **Settings → Environment Variables** → add `GITHUB_SUBMIT_TOKEN` (paste the token) and `GITHUB_REPO` with the value `Vishnu-blrKA/BLRPULSE`, for Production.
-   5. **Deployments** → latest → **Redeploy**, so the form picks up the token.
+### 1. Supabase
+1. Open your project → **SQL Editor** → paste all of `supabase/schema.sql` → **Run**.
+2. New query → paste all of `supabase/seed.sql` → **Run**. This loads the current listings.
+3. **Authentication → URL Configuration**: set **Site URL** to `https://blrpulse.vercel.app` and add these **Redirect URLs**: `https://blrpulse.vercel.app/admin` and `http://localhost:5173/admin`.
+4. **Authentication → Users → Add user → Send invitation** to your own email (the admin page never creates accounts by itself).
+5. Make yourself an admin. In the SQL Editor run, with your email:
+   ```sql
+   insert into admins (user_id) select id from auth.users where email = 'you@example.com';
+   ```
 
-Until step 2 is done, the form politely says submissions aren't switched on yet.
+### 2. Keys
+In Supabase → **Project Settings → API** you'll find the **Project URL**, the **anon public** key and the **service_role** key.
 
-## Running the update by hand
+- The URL and the **anon** key are safe to be public (the security rules protect the data).
+- The **service_role** key can do anything. Only ever paste it into GitHub secrets, never into the site, chat or a file in the repo.
+
+| Where | Name | Value |
+| --- | --- | --- |
+| `.env.local` (your computer, copy `.env.example`) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Project URL, anon key |
+| Vercel → project → Settings → Environment Variables (Production and Preview) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Project URL, anon key |
+| GitHub → repo → Settings → Secrets and variables → Actions | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Project URL, service_role key |
+
+After adding the Vercel variables, redeploy so the site picks them up.
+
+### 3. Old settings you can remove
+The old form used `GITHUB_SUBMIT_TOKEN` and `GITHUB_REPO` on Vercel. They're no longer used: delete them, and delete that token on GitHub (**Settings → Developer settings → Personal access tokens**).
+
+## Working on it locally
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 (uses a copy of the old data if .env.local is missing)
+npm run build      # what Vercel runs
+```
+
+Run the nightly update by hand (needs the two secrets in your shell):
 
 ```bash
 node scripts/update-listings.mjs --dry   # show what would change
-node scripts/update-listings.mjs         # change the data files
+node scripts/update-listings.mjs         # make the changes
 ```

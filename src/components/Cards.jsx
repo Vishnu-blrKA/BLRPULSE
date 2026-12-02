@@ -1,0 +1,125 @@
+import { useLang } from "../lib/i18n";
+import { Icon, Tedx, mapsURL } from "../lib/ui";
+import { parse, ymd, endOf, isPast, isOpen, internOpen, daysUntil } from "../lib/dates";
+
+function Deadline({ date }) {
+  const { t, fmt } = useLang();
+  if (!date) return null;
+  const n = daysUntil(date);
+  const d = fmt(date);
+  if (n < 0) return <div className="deadline closed"><Icon name="lock" />{t("dl.closed")}</div>;
+  if (n === 0) return <div className="deadline soon"><Icon name="clock" />{t("dl.today")}</div>;
+  if (n <= 7) return <div className="deadline soon"><Icon name="clock" />{t(n === 1 ? "dl.left1" : "dl.left", { n, date: d })}</div>;
+  return <div className="deadline open"><Icon name="check" />{t("dl.by", { date: d })}</div>;
+}
+
+function calendarURL(e) {
+  const end = parse(endOf(e));
+  end.setDate(end.getDate() + 1); // all-day events use an exclusive end date
+  const p = new URLSearchParams({
+    action: "TEMPLATE",
+    text: e.name,
+    dates: `${ymd(parse(e.startDate))}/${ymd(end)}`,
+    details: `${e.description}\n\nApply: ${e.applyLink}`,
+    location: `${e.venue}, ${e.area}, Bengaluru`,
+  });
+  return `https://calendar.google.com/calendar/render?${p}`;
+}
+
+// Small embedded map, lazy-loaded so maps only load as cards scroll into view.
+function MapTile({ e }) {
+  const { t } = useLang();
+  if (e.venueTBA) return <div className="card-map card-map-empty"><Icon name="pin" /><span>{t("card.venueTBA")}</span></div>;
+  const q = encodeURIComponent(`${e.venue}, ${e.area}, Bengaluru`);
+  return (
+    <iframe className="card-map" title={t("card.mapOf", { name: e.venue })} loading="lazy"
+      referrerPolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${q}&z=15&output=embed`} />
+  );
+}
+
+export function EventCard({ e }) {
+  const { t, tv, fmt } = useLang();
+  const start = parse(e.startDate);
+  const range = e.endDate && e.endDate !== e.startDate ? `${fmt(e.startDate)} – ${fmt(e.endDate)}` : fmt(e.startDate);
+  const open = isOpen(e);
+  const past = isPast(e);
+  const cost = e.free === true ? t("card.freeEntry") : e.price || (e.free === false ? t("card.paid") : t("card.costOfficial"));
+  return (
+    <article className="card" data-type={e.type}>
+      <div className="card-top">
+        <div className="pills">
+          <span className="type-pill"><Icon name={e.type} /><span><Tedx>{tv("type", e.type)}</Tedx></span></span>
+          {e.free && <span className="free-pill">{t("card.free")}</span>}
+        </div>
+        <div className="date-badge" aria-hidden="true">
+          <span className="m">{t("months")[start.getMonth()]}</span><span className="d">{start.getDate()}</span>
+        </div>
+      </div>
+      {e.company && <div className="host"><Icon name="building" />{t("card.hostedBy")} <b>{e.company}</b></div>}
+      <h3><Tedx>{e.name}</Tedx></h3>
+      <p className="organiser">{t("card.by", { name: e.organiser })}</p>
+      <p className="desc">{e.description}</p>
+      {e.branches?.length > 0 && (
+        <div className="branches"><span className="sr-only">{t("card.fields")} </span>
+          {e.branches.map((b) => <span key={b}>{tv("field", b)}</span>)}
+        </div>
+      )}
+      <ul className="meta">
+        <li><Icon name="calendar" /><span>{range}{e.time ? ` · ${e.time}` : ""}</span></li>
+        <li><Icon name="pin" /><span>{e.venueTBA
+          ? `${e.venue} · ${e.area}`
+          : <a href={mapsURL(`${e.venue}, ${e.area}`)} target="_blank" rel="noopener">{e.venue}, {e.area}<Icon name="external" /></a>}</span></li>
+        <li><Icon name="ticket" /><span>{cost}</span></li>
+        {e.prize && <li><Icon name="trophy" /><span>{e.prize}</span></li>}
+        {e.teamSize && <li><Icon name="users" /><span>{t("card.teams", { n: e.teamSize })}</span></li>}
+        {e.distances && <li><Icon name="Run" /><span>{e.distances}</span></li>}
+      </ul>
+      <MapTile e={e} />
+      <Deadline date={e.applyDeadline} />
+      <div className="tags">{(e.tags || []).map((tag) => <span className="tag" key={tag}>#{tag}</span>)}</div>
+      <div className="card-actions">
+        {open
+          ? <a className="btn" href={e.applyLink} target="_blank" rel="noopener">{t("card.apply")}<Icon name="external" /></a>
+          : <span className="btn" aria-disabled="true">{past ? t("card.ended") : t("card.closed")}</span>}
+        {!past && (
+          <a className="btn-ghost" href={calendarURL(e)} target="_blank" rel="noopener" aria-label={t("card.calendarAria", { name: e.name })}>
+            <Icon name="calendarPlus" /><span>{t("card.calendar")}</span>
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function InternCard({ i }) {
+  const { t, tv, fmt } = useLang();
+  const open = internOpen(i);
+  const initials = i.company.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const slug = String(i.mode).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return (
+    <article className="card intern" data-type="Internship">
+      <div className="card-top">
+        <div className="company">
+          <span className="avatar" aria-hidden="true">{initials}</span>
+          <span><b>{i.company}</b><span className="field">{tv("field", i.field)}</span></span>
+        </div>
+        <span className={`mode-pill mode-${slug}`}>{tv("mode", i.mode)}</span>
+      </div>
+      <h3>{i.role}</h3>
+      <p className="desc">{i.description}</p>
+      <ul className="meta">
+        <li><Icon name="wallet" /><span className={i.paid ? "stipend" : ""}>{i.stipend || (i.paid ? t("intern.paid") : t("intern.unpaid"))}</span></li>
+        <li><Icon name="hourglass" /><span>{i.duration}{i.startDate ? ` · ${t("intern.starts", { date: fmt(i.startDate) })}` : ""}</span></li>
+        <li><Icon name="pin" /><span>{i.mode === "Remote" ? t("intern.remote") : <>{tv("mode", i.mode)} · <a href={mapsURL(`${i.company} office, ${i.area}`)} target="_blank" rel="noopener">{i.area}<Icon name="external" /></a></>}</span></li>
+        {i.eligibility && <li><Icon name="grad" /><span>{i.eligibility}</span></li>}
+      </ul>
+      <Deadline date={i.applyDeadline} />
+      <div className="tags">{(i.skills || []).map((s) => <span className="tag" key={s}>{s}</span>)}</div>
+      <div className="card-actions">
+        {open
+          ? <a className="btn" href={i.applyLink} target="_blank" rel="noopener">{t("intern.apply")}<Icon name="external" /></a>
+          : <span className="btn" aria-disabled="true">{t("card.closed")}</span>}
+      </div>
+    </article>
+  );
+}

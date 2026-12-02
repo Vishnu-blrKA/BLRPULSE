@@ -1,22 +1,44 @@
-// Nightly listing update for BLRPULSE.
+// Nightly listing update for BLRPULSE, against the Supabase `listings` table.
 //
-//   node scripts/update-listings.mjs          → updates the data files and writes a report
+//   node scripts/update-listings.mjs          → makes the changes and writes a report
 //   node scripts/update-listings.mjs --dry    → only prints what would change
+//
+// Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (GitHub secrets; never in the site).
 //
 // What it does:
 //   1. Internships: checks the company job boards in scripts/sources.json for Bangalore
-//      intern postings. Adds new ones; removes listed ones the board no longer shows.
+//      intern postings. New ones are added as *pending* (approve them at /admin);
+//      published ones the board no longer shows are marked *closed*.
 //   2. TEDx: reads TED's official event directory for public Bengaluru TEDx events.
-//      Adds new ones; updates dates TED has changed; removes ones TED made private.
+//      New ones are added as pending; dates TED has changed are updated in place.
 //   3. Links: checks every other Apply link and reports ones that look broken.
-// Nothing goes live from here: the GitHub Action turns the changes into a pull request.
 import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
-import { readData, writeData, todayIST } from "./lib/data.mjs";
+import { createClient } from "@supabase/supabase-js";
+import { todayIST } from "./lib/data.mjs";
 
 const DRY = process.argv.includes("--dry");
 const UA = { "User-Agent": "BLRPULSE-listings-bot (+https://blrpulse.vercel.app)" };
 const TODAY = todayIST();
 const report = { added: [], removed: [], changed: [], links: [], warnings: [] };
+
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first.");
+  process.exit(1);
+}
+const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+
+// Every listing of a kind, whatever its status, so rejected items are never re-added.
+async function rowsOf(kind) {
+  const { data, error } = await db.from("listings").select("id, status, data").eq("kind", kind);
+  if (error) throw new Error(`Couldn't read ${kind} listings: ${error.message}`);
+  return data;
+}
+async function write(op, what) {
+  if (DRY) return;
+  const { error } = await op;
+  if (error) report.warnings.push(`Couldn't save ${what}: ${error.message}`);
+}
 
 async function getJSON(url) {
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(20000) });
@@ -85,8 +107,8 @@ function postingIdFromLink(link) {
 
 async function updateInternships() {
   const sources = JSON.parse(readFileSync("scripts/sources.json", "utf8"));
-  const { header, items } = readData("internships");
-  const listedIds = new Map(items.map((it) => [postingIdFromLink(it.applyLink || ""), it]));
+  const rows = await rowsOf("internship");
+  const listedIds = new Map(rows.map((r) => [postingIdFromLink(r.data.applyLink || ""), r]));
   const seenIds = new Set(); // posting ids still live on a board we fetched
   const fetchedCompanies = new Set(); // display names of companies whose board loaded
   const toAdd = [];
@@ -115,26 +137,24 @@ async function updateInternships() {
           skills: [],
           applyLink: p.url,
           description: `An internship at ${company} in Bengaluru. See the posting for details.`,
-          source: `${kind} job board`,
-          addedOn: TODAY,
         });
       }
     }
   }
 
-  // Remove listed internships whose posting has disappeared from a board that loaded fine.
-  const kept = items.filter((it) => {
+  // Close published internships whose posting has disappeared from a board that loaded fine.
+  for (const r of rows) {
+    const it = r.data;
     const id = postingIdFromLink(it.applyLink || "");
-    if (!id || !fetchedCompanies.has(it.company) || seenIds.has(id)) return true;
-    report.removed.push(`Internship: **${it.role}** at ${it.company} — no longer on ${it.company}'s job board`);
-    return false;
-  });
+    if (r.status !== "published" || !id || !fetchedCompanies.has(it.company) || seenIds.has(id)) continue;
+    report.removed.push(`Internship: **${it.role}** at ${it.company} — no longer on ${it.company}'s job board (marked closed)`);
+    await write(db.from("listings").update({ status: "closed" }).eq("id", r.id), it.role);
+  }
   for (const a of toAdd) {
     delete a._id;
-    report.added.push(`Internship: **${a.role}** at ${a.company} — [posting](${a.applyLink})`);
+    report.added.push(`Internship: **${a.role}** at ${a.company} — [posting](${a.applyLink}) (pending review)`);
+    await write(db.from("listings").insert({ kind: "internship", status: "pending", source: "nightly", data: a }), a.role);
   }
-  const next = [...kept, ...toAdd];
-  if (!DRY && (toAdd.length || kept.length !== items.length)) writeData("internships", header, next);
 }
 
 // ─── 2. TEDx ────────────────────────────────────────────────
@@ -146,8 +166,8 @@ const tedNext = (html) => {
 const istDate = (iso) => new Date(new Date(iso).getTime() + 330 * 60000).toISOString().slice(0, 10);
 
 async function updateTalks() {
-  const { header, items } = readData("talks");
-  const byId = new Map(items.map((t) => [(t.applyLink || "").match(/events\/(\d+)/)?.[1], t]));
+  const rows = await rowsOf("talk");
+  const byId = new Map(rows.map((r) => [(r.data.applyLink || "").match(/events\/(\d+)/)?.[1], r]));
   const found = [];
   for (let page = 1; page <= 60; page++) {
     let pp;
@@ -160,17 +180,15 @@ async function updateTalks() {
   }
   if (!found.length) { report.warnings.push("TED listing returned no Bengaluru events; TEDx left unchanged."); return; }
 
-  let changed = false;
-  const next = items.slice();
   for (const ev of found) {
-    const existing = byId.get(ev.id);
+    const row = byId.get(ev.id);
+    const existing = row?.data;
     const publicEvent = !/youth/i.test(ev.licenseLabel || "") && !/invite/i.test(ev.availability || "");
     if (existing) {
       const d = istDate(ev.beginAt);
       if (existing.startDate !== d) {
         report.changed.push(`TEDx: **${existing.name}** moved from ${existing.startDate} to ${d}`);
-        existing.startDate = d;
-        changed = true;
+        await write(db.from("listings").update({ data: { ...existing, startDate: d } }).eq("id", row.id), existing.name);
       }
       continue;
     }
@@ -192,21 +210,19 @@ async function updateTalks() {
       applyLink: `https://www.ted.com/tedx/events/${ev.id}`,
       description: detail.theme ? `Theme: “${clean(detail.theme)}”.` : "An independently organised TEDx event, open to the public.",
       tags: [String(detail.licenseLabel || "tedx").toLowerCase()],
-      source: "ted.com",
-      addedOn: TODAY,
     };
-    next.push(entry);
-    report.added.push(`TEDx: **${entry.name}** on ${entry.startDate} — [TED page](${entry.applyLink})`);
-    changed = true;
+    report.added.push(`TEDx: **${entry.name}** on ${entry.startDate} — [TED page](${entry.applyLink}) (pending review)`);
+    await write(db.from("listings").insert({ kind: "talk", status: "pending", source: "nightly", data: entry }), entry.name);
   }
-  if (!DRY && changed) writeData("talks", header, next);
 }
 
 // ─── 3. Link check ──────────────────────────────────────────
 async function checkLinks() {
   const links = [];
-  for (const key of ["events", "wellness", "internships", "talks"]) {
-    for (const it of readData(key).items) {
+  const { data, error } = await db.from("listings").select("data").eq("status", "published");
+  if (error) { report.warnings.push(`Link check skipped: ${error.message}`); return; }
+  {
+    for (const it of data.map((r) => r.data)) {
       const url = it.applyLink;
       if (!url || /ted\.com|greenhouse\.io|lever\.co|ashbyhq\.com/.test(url)) continue; // checked above
       links.push({ url, label: it.name || `${it.role} at ${it.company}` });
@@ -239,10 +255,10 @@ section("Removed", report.removed);
 section("Changed", report.changed);
 section("Apply links that look broken (not changed — please check)", report.links);
 section("Warnings", report.warnings);
-lines.push("Merging this pull request puts the changes live. Close it to skip them.");
+if (report.added.length) lines.push("New items are waiting for approval at https://blrpulse.vercel.app/admin.");
 const body = lines.join("\n");
 console.log(body);
 
-const hasChanges = report.added.length + report.removed.length + report.changed.length > 0;
 if (!DRY) writeFileSync(".listings-report.md", body);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${hasChanges}\nsummary=${report.added.length} added, ${report.removed.length} removed, ${report.changed.length} changed\n`);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `summary=${report.added.length} added, ${report.removed.length} removed, ${report.changed.length} changed\n`);

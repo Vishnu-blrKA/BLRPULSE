@@ -1,0 +1,136 @@
+// /admin: sign in with an email link, then approve or reject submissions.
+// Only people listed in the `admins` table can see pending rows or change anything;
+// the database enforces that (row level security), not this page.
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import "./admin.css";
+
+const TABS = [["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"]];
+const title = (r) => r.data.name || r.data.role || "(untitled)";
+
+function SignIn() {
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
+  async function send(e) {
+    e.preventDefault();
+    setMsg("Sending…");
+    const { error } = await supabase.auth.signInWithOtp({
+      email, options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: false },
+    });
+    setMsg(error ? `Couldn't send the link: ${error.message}` : "Check your email for a sign-in link.");
+  }
+  return (
+    <form className="adm-card" onSubmit={send}>
+      <h2>Sign in</h2>
+      <p>We'll email you a one-time sign-in link.</p>
+      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
+      <button className="adm-btn" type="submit">Email me a link</button>
+      {msg && <p className="adm-msg">{msg}</p>}
+    </form>
+  );
+}
+
+function Row({ r, onChanged }) {
+  const [text, setText] = useState(() => JSON.stringify(r.data, null, 2));
+  const [open, setOpen] = useState(r.status === "pending");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function update(patch) {
+    setErr("");
+    let data;
+    try { data = JSON.parse(text); } catch (e) { setErr("The JSON isn't valid: " + e.message); return; }
+    setBusy(true);
+    const { error } = await supabase.from("listings").update({ data, ...patch }).eq("id", r.id);
+    setBusy(false);
+    if (error) setErr(error.message); else onChanged();
+  }
+  async function remove() {
+    if (!confirm(`Delete "${title(r)}" for good? This can't be undone.`)) return;
+    const { error } = await supabase.from("listings").delete().eq("id", r.id);
+    if (error) setErr(error.message); else onChanged();
+  }
+
+  const link = r.data.applyLink;
+  return (
+    <article className="adm-row">
+      <header>
+        <span className={`adm-kind k-${r.kind}`}>{r.kind}</span>
+        <b>{title(r)}</b>
+        <span className="adm-meta">{r.data.organiser || r.data.company} · {r.data.startDate || r.data.applyDeadline || "no date"} · {r.source} · added {new Date(r.submitted_at).toLocaleDateString()}</span>
+      </header>
+      {link && <a href={link} target="_blank" rel="noopener noreferrer">{link}</a>}
+      <p>{r.data.description}</p>
+      <button type="button" className="adm-link" onClick={() => setOpen(!open)}>{open ? "Hide details" : "Edit details"}</button>
+      {open && <textarea spellCheck="false" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(24, text.split("\n").length + 1)} />}
+      <div className="adm-actions">
+        {r.status !== "published" && <button className="adm-btn" disabled={busy} onClick={() => update({ status: "published" })}>Approve &amp; publish</button>}
+        {r.status === "published" && <button className="adm-btn" disabled={busy} onClick={() => update({})}>Save changes</button>}
+        {r.status === "published" && <button className="adm-btn ghost" disabled={busy} onClick={() => update({ status: "closed" })}>Unpublish</button>}
+        {r.status === "pending" && <button className="adm-btn ghost" disabled={busy} onClick={() => update({ status: "rejected" })}>Reject</button>}
+        {r.status !== "pending" && r.status !== "published" && <button className="adm-btn ghost" onClick={remove}>Delete</button>}
+      </div>
+      {err && <p className="adm-err">{err}</p>}
+    </article>
+  );
+}
+
+function Dashboard({ session }) {
+  const [isAdmin, setIsAdmin] = useState(null);
+  const [tab, setTab] = useState("pending");
+  const [rows, setRows] = useState([]);
+  const [q, setQ] = useState("");
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    supabase.rpc("is_admin").then(({ data }) => setIsAdmin(!!data));
+  }, [session.user.id]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    supabase.from("listings").select("*").eq("status", tab).order("submitted_at", { ascending: false })
+      .then(({ data }) => setRows(data || []));
+  }, [isAdmin, tab, tick]);
+
+  if (isAdmin === null) return <p>Checking access…</p>;
+  if (!isAdmin) return (
+    <div className="adm-card">
+      <h2>No admin access</h2>
+      <p>{session.user.email} isn't on the admin list. Add it in Supabase (see README), then reload.</p>
+      <button className="adm-btn ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </div>
+  );
+
+  const shown = rows.filter((r) => !q || JSON.stringify(r.data).toLowerCase().includes(q.toLowerCase()));
+  return (
+    <>
+      <div className="adm-bar">
+        <nav>{TABS.map(([v, l]) => <button key={v} aria-pressed={tab === v} onClick={() => setTab(v)}>{l}</button>)}</nav>
+        <input type="search" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <span>{session.user.email} · <button className="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button></span>
+      </div>
+      <p className="adm-count">{shown.length} {tab}</p>
+      {shown.map((r) => <Row key={r.id + r.updated_at} r={r} onChanged={() => setTick((n) => n + 1)} />)}
+    </>
+  );
+}
+
+export default function Admin() {
+  const [session, setSession] = useState(undefined);
+  useEffect(() => {
+    document.title = "BLRPULSE admin";
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  return (
+    <div className="adm">
+      <h1><a href="/">BLR<span>PULSE</span></a> admin</h1>
+      {!supabase
+        ? <p className="adm-card">Supabase isn't configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
+        : session === undefined ? null : session ? <Dashboard session={session} /> : <SignIn />}
+    </div>
+  );
+}

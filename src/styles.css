@@ -145,7 +145,7 @@ html[lang="kn"] .lang-toggle { font-family: var(--font-sans); }
 /* Background photo: Vidhana Soudha, under an off-white tint so the dark text stays readable. */
 .hero::before {
   content: ""; position: absolute; inset: 0; z-index: -2;
-  background: url("assets/vidhana-soudha.jpg") center 30% / cover no-repeat;
+  background: url("/assets/vidhana-soudha.jpg") center 30% / cover no-repeat;
 }
 .hero::after {
   content: ""; position: absolute; inset: 0; z-index: -1;

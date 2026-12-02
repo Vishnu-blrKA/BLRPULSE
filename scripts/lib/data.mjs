@@ -12,7 +12,7 @@ export const FILES = {
 
 export function readData(key, root = ".") {
   const { path, global } = FILES[key];
-  const src = readFileSync(`${root}/${path}`, "utf8");
+  const src = readFileSync(`${root}/data/${path}`, "utf8");
   const sandbox = { window: {} };
   vm.runInNewContext(src, sandbox, { filename: path });
   const header = src.slice(0, src.indexOf(`window.${global}`));
@@ -22,7 +22,7 @@ export function readData(key, root = ".") {
 export function writeData(key, header, items, root = ".") {
   const { path, global } = FILES[key];
   // Plain JSON keeps the file valid JavaScript and easy for scripts to edit.
-  writeFileSync(`${root}/${path}`, `${header}window.${global} = ${JSON.stringify(items, null, 2)};\n`);
+  writeFileSync(`${root}/data/${path}`, `${header}window.${global} = ${JSON.stringify(items, null, 2)};\n`);
 }
 
 // Today's date in Bengaluru, as YYYY-MM-DD.

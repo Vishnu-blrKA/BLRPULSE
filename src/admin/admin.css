@@ -1,0 +1,30 @@
+.adm { max-width: 960px; margin: 0 auto; padding: 24px 16px 80px; font-family: "Inter Tight", system-ui, sans-serif; color: #111; }
+body:has(.adm) { background: #f4f2ee; }
+.adm h1 { font-family: "Bebas Neue", sans-serif; font-size: 40px; letter-spacing: .02em; margin: 0 0 20px; }
+.adm h1 a { color: inherit; text-decoration: none; }
+.adm h1 span { color: #2f6bff; font-style: italic; }
+.adm-card { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 20px; max-width: 420px; display: grid; gap: 10px; }
+.adm-card h2 { margin: 0; font-size: 20px; }
+.adm-card p { margin: 0; color: #555; }
+.adm input, .adm textarea { font: inherit; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; background: #fff; width: 100%; box-sizing: border-box; }
+.adm textarea { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.adm-btn { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 8px; border: 1px solid #111; background: #111; color: #fff; cursor: pointer; }
+.adm-btn.ghost { background: #fff; color: #111; }
+.adm-btn:disabled { opacity: .5; cursor: default; }
+.adm-link { background: none; border: 0; padding: 0; font: inherit; color: #2f6bff; cursor: pointer; text-decoration: underline; justify-self: start; }
+.adm-msg { font-size: 14px; }
+.adm-err { color: #b3261e; margin: 0; }
+.adm-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.adm-bar nav { display: flex; gap: 6px; }
+.adm-bar nav button { font: inherit; padding: 7px 12px; border-radius: 999px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+.adm-bar nav button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+.adm-bar input { flex: 1 1 160px; width: auto; }
+.adm-bar span { font-size: 14px; color: #555; }
+.adm-count { color: #555; font-size: 14px; }
+.adm-row { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: grid; gap: 8px; min-width: 0; }
+.adm-row header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.adm-row a { word-break: break-all; font-size: 14px; }
+.adm-row p { margin: 0; color: #333; }
+.adm-meta { font-size: 13px; color: #666; }
+.adm-kind { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: #eee; }
+.adm-actions { display: flex; flex-wrap: wrap; gap: 8px; }

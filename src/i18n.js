@@ -1,11 +1,11 @@
 // ─────────────────────────────────────────────────────────────
-// SITE TEXT in English (en) and Kannada (kn).
+// SITE TEXT in English (en) and Kannada (kn). Used through src/lib/i18n.jsx.
 // Every key used on the page or in app.js lives here. Event names, descriptions
 // and venues come from the data files and stay in the organiser's language.
 // Values may contain simple HTML (<br />, <span>) — they are our own text, never user input.
-// {n}, {i}, {name}, {date}, {q}, {field} are filled in by app.js.
+// {n}, {i}, {name}, {date}, {q}, {field} are filled in where the text is used.
 // ─────────────────────────────────────────────────────────────
-window.I18N = {
+export const I18N = {
   en: {
     "lang.toggle": "ಕನ್ನಡ",
     "lang.aria": "ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ (View in Kannada)",
@@ -127,7 +127,19 @@ window.I18N = {
     "form.field": "Field", "form.fieldNone": "Not specific to one field",
     "form.mode": "Work mode", "form.modeNone": "Not stated",
     "form.desc": "Short description *",
-    "form.note": "Submissions are posted publicly on GitHub for review, so don't include personal phone numbers or email addresses.",
+    "form.note": "Every submission is checked by hand before it goes live. Please don't include personal phone numbers or email addresses.",
+    "loading": "Loading listings…",
+    "load.error": "Couldn't load listings right now. Please refresh in a moment.",
+    "form.off": "Submissions aren't switched on yet. Please try again later.",
+    "form.e.category": "Pick a category.",
+    "form.e.title": "Add a title.",
+    "form.e.organiser": "Add the organiser or company.",
+    "form.e.link": "Add a valid link starting with http.",
+    "form.e.start": "Add a start date.",
+    "form.e.end": "The end date looks wrong.",
+    "form.e.field": "Pick a field from the list.",
+    "form.e.mode": "Pick a work mode from the list.",
+    "form.e.desc": "Add a short description (at least 10 characters).",
     "form.submit": "Submit for review",
     "form.sending": "Sending…",
     "form.ok": "Thanks! We'll check it and it will appear on the site once approved.",
@@ -294,7 +306,19 @@ window.I18N = {
     "form.field": "ಕ್ಷೇತ್ರ", "form.fieldNone": "ಒಂದೇ ಕ್ಷೇತ್ರಕ್ಕೆ ಸೀಮಿತವಲ್ಲ",
     "form.mode": "ಕೆಲಸದ ವಿಧಾನ", "form.modeNone": "ತಿಳಿಸಿಲ್ಲ",
     "form.desc": "ಸಂಕ್ಷಿಪ್ತ ವಿವರಣೆ *",
-    "form.note": "ಸಲ್ಲಿಕೆಗಳನ್ನು ಪರಿಶೀಲನೆಗಾಗಿ GitHub ನಲ್ಲಿ ಸಾರ್ವಜನಿಕವಾಗಿ ಹಾಕಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ವೈಯಕ್ತಿಕ ಫೋನ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ಸೇರಿಸಬೇಡಿ.",
+    "form.note": "ಪ್ರಕಟಿಸುವ ಮೊದಲು ಪ್ರತಿಯೊಂದು ಸಲ್ಲಿಕೆಯನ್ನು ಕೈಯಾರೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ದಯವಿಟ್ಟು ವೈಯಕ್ತಿಕ ಫೋನ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ಸೇರಿಸಬೇಡಿ.",
+    "loading": "ಪಟ್ಟಿಗಳನ್ನು ತೆರೆಯಲಾಗುತ್ತಿದೆ…",
+    "load.error": "ಈಗ ಪಟ್ಟಿಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+    "form.off": "ಸಲ್ಲಿಕೆಗಳು ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+    "form.e.category": "ವಿಭಾಗವನ್ನು ಆರಿಸಿ.",
+    "form.e.title": "ಶೀರ್ಷಿಕೆ ಸೇರಿಸಿ.",
+    "form.e.organiser": "ಆಯೋಜಕರು ಅಥವಾ ಕಂಪನಿಯ ಹೆಸರು ಸೇರಿಸಿ.",
+    "form.e.link": "http ನಿಂದ ಆರಂಭವಾಗುವ ಸರಿಯಾದ ಲಿಂಕ್ ಸೇರಿಸಿ.",
+    "form.e.start": "ಆರಂಭದ ದಿನಾಂಕ ಸೇರಿಸಿ.",
+    "form.e.end": "ಕೊನೆಯ ದಿನಾಂಕ ಸರಿಯಿಲ್ಲ.",
+    "form.e.field": "ಪಟ್ಟಿಯಿಂದ ಕ್ಷೇತ್ರವನ್ನು ಆರಿಸಿ.",
+    "form.e.mode": "ಪಟ್ಟಿಯಿಂದ ಕೆಲಸದ ವಿಧಾನವನ್ನು ಆರಿಸಿ.",
+    "form.e.desc": "ಸಣ್ಣ ವಿವರಣೆ ಸೇರಿಸಿ (ಕನಿಷ್ಠ 10 ಅಕ್ಷರಗಳು).",
     "form.submit": "ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಿ",
     "form.sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
     "form.ok": "ಧನ್ಯವಾದಗಳು! ನಾವು ಪರಿಶೀಲಿಸುತ್ತೇವೆ, ಅನುಮೋದನೆಯ ನಂತರ ಇದು ಸೈಟ್‌ನಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",

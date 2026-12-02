@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLang } from "./lib/i18n";
+import "./styles.css";
+import { useListings, upcomingOf } from "./lib/listings";
+import { internOpen } from "./lib/dates";
+import { uniq, goTo, BRANCHES } from "./lib/ui";
+import { INITIAL, filterAll, searchTarget } from "./lib/filters";
+import { Header, Hero, Why, Browse } from "./components/Top";
+import { Events, Internships, Talks, Wellness } from "./components/Sections";
+import { SubmitForm, Footer, Badge } from "./components/Bottom";
+
+export default function App() {
+  const { t } = useLang();
+  const data = useListings();
+  const [s, setS] = useState(INITIAL);
+  const set = (patch) => setS((p) => ({ ...p, ...patch }));
+  const lists = useMemo(() => filterAll(data, s), [data, s]);
+
+  // Listings arrive after the page opens, so jump to a #section link once they're in.
+  useEffect(() => {
+    if (!data.loading && location.hash.length > 1) goTo(decodeURIComponent(location.hash.slice(1)));
+  }, [data.loading]);
+
+  // Numbers and options that depend only on the data.
+  const derived = useMemo(() => {
+    const upcoming = upcomingOf(data.events);
+    const openInterns = data.internships.filter(internOpen);
+    const counts = {
+      Internship: openInterns.length,
+      Wellness: upcomingOf(data.wellness).length,
+      TEDx: upcomingOf(data.talks).length,
+      Medical: upcoming.filter((e) => (e.branches || []).includes("Medical")).length,
+    };
+    for (const e of upcoming) if (!(e.type in counts)) counts[e.type] = upcoming.filter((x) => x.type === e.type).length;
+    const fieldCounts = Object.fromEntries(BRANCHES.map((b) => [b, upcoming.filter((e) => (e.branches || []).includes(b)).length]));
+
+    // Popular searches: most-used tags and skills across upcoming events and open internships.
+    const tally = {};
+    upcoming.forEach((e) => (e.tags || []).forEach((t) => (tally[t] = (tally[t] || 0) + 1)));
+    openInterns.forEach((i) => (i.skills || []).forEach((t) => (tally[t] = (tally[t] || 0) + 1)));
+    const popular = ["internship", ...Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([t]) => t)]
+      .filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i)
+      .slice(0, 6);
+
+    const stats = [
+      [upcoming.filter((e) => e.type === "Hackathon").length, "stats.hackathons"],
+      [upcoming.filter((e) => e.type === "Tech Fest").length, "stats.techfests"],
+      [upcoming.length, "stats.upcoming"],
+      [openInterns.length, "stats.interns"],
+    ];
+    return {
+      counts, fieldCounts, popular, stats,
+      types: uniq(data.events.map((e) => e.type)),
+      areas: uniq(data.events.map((e) => e.area)),
+      fields: uniq(data.internships.map((i) => i.field)),
+      modes: uniq(data.internships.map((i) => i.mode)),
+      wtypes: uniq(data.wellness.map((e) => e.type)),
+    };
+  }, [data]);
+
+  // Scroll to the first section with results for a search (computed with the new query).
+  const jumpFor = (q) => goTo(searchTarget(filterAll(data, { ...s, q }), q));
+
+  function onTile(c) {
+    if (c === "Internship") return goTo("internships");
+    if (c === "Wellness") return goTo("wellness");
+    if (c === "TEDx") return goTo("talks");
+    // Medical is a field, not an event type: the tile filters events by the Medical field.
+    if (c === "Medical") set({ branch: s.branch === "Medical" ? "" : "Medical" });
+    else set({ type: s.type === c ? "" : c });
+    goTo("events");
+  }
+
+  return (
+    <>
+      <Header />
+      <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} popular={derived.popular} stats={derived.stats} />
+      <Why />
+      <Browse counts={derived.counts} fieldCounts={derived.fieldCounts} state={s} onTile={onTile}
+        onField={(b) => { set({ branch: s.branch === b ? "" : b }); goTo("events"); }} />
+      {data.error && <p className="wrap load-error" role="alert">{t("load.error")}</p>}
+      <Events list={lists.events} s={s} set={set} types={derived.types} areas={derived.areas} branches={BRANCHES} loading={data.loading} />
+      <Internships list={lists.internships} s={s} set={set} fields={derived.fields} modes={derived.modes} loading={data.loading} />
+      <Talks list={lists.talks} s={s} set={set} loading={data.loading} />
+      <Wellness list={lists.wellness} s={s} set={set} wtypes={derived.wtypes} loading={data.loading} />
+      <SubmitForm />
+      <Footer />
+      <Badge />
+    </>
+  );
+}
