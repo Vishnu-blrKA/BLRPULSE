@@ -23,7 +23,7 @@ All listings live in one Supabase table, `listings`. Each row has a `kind` (even
 
 ## How listings stay up to date
 
-- **The "List yours" form** saves a submission as *pending*. Approve, edit or reject it at **/admin**.
+- **The "List yours" form** saves a submission as *pending*. Approve, edit or reject it at **/admin** (sign in with a 6-digit code sent to your email; the email also has a sign-in link).
 - **Every 6 hours** a GitHub Action (*Listing update*) looks for new listings:
   - **Events** from the Meetup groups and Luma city pages in `scripts/sources.json` (Bengaluru, in-person, next 90 days; Luma events only if they look tech-related).
   - **Internships** from company job boards, and **TEDx** talks from TED's directory.

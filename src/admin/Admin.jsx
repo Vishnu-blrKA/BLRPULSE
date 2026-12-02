@@ -1,4 +1,4 @@
-// /admin: sign in with an email link, then approve or reject submissions.
+// /admin: sign in with a 6-digit email code (or the link in the same email), then approve or reject submissions.
 // Only people listed in the `admins` table can see pending rows or change anything;
 // the database enforces that (row level security), not this page.
 import { useEffect, useState } from "react";
@@ -8,24 +8,60 @@ import "./admin.css";
 const TABS = [["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"]];
 const title = (r) => r.data.name || r.data.role || "(untitled)";
 
+// Two steps: email → a 6-digit code arrives (the email also has a sign-in link) → enter the code.
 function SignIn() {
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+
   async function send(e) {
-    e.preventDefault();
+    e?.preventDefault();
+    setBusy(true);
     setMsg("Sending…");
     const { error } = await supabase.auth.signInWithOtp({
-      email, options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: false },
+      email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: false },
     });
-    setMsg(error ? `Couldn't send the link: ${error.message}` : "Check your email for a sign-in link.");
+    setBusy(false);
+    if (error) { setMsg(`Couldn't send the code: ${error.message}`); return; }
+    setSent(true);
+    setCode("");
+    setMsg(`We sent a 6-digit code to ${email.trim()}. It works for one hour.`);
   }
-  return (
+
+  async function verify(e) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg("Checking…");
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) setMsg(/expired|invalid/i.test(error.message) ? "That code is wrong or has expired. Check it, or send a new one." : error.message);
+    // On success the page switches to the dashboard by itself (onAuthStateChange).
+  }
+
+  if (!sent) return (
     <form className="adm-card" onSubmit={send}>
       <h2>Sign in</h2>
-      <p>We'll email you a one-time sign-in link.</p>
+      <p>We'll email you a 6-digit code.</p>
       <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
-      <button className="adm-btn" type="submit">Email me a link</button>
+      <button className="adm-btn" type="submit" disabled={busy}>Email me a code</button>
       {msg && <p className="adm-msg">{msg}</p>}
+    </form>
+  );
+
+  return (
+    <form className="adm-card" onSubmit={verify}>
+      <h2>Enter your code</h2>
+      <p className="adm-msg">{msg}</p>
+      <input className="adm-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus
+        value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456" aria-label="6-digit code" />
+      <button className="adm-btn" type="submit" disabled={busy || code.length !== 6}>Sign in</button>
+      <p className="adm-msg">
+        <button type="button" className="adm-link" disabled={busy} onClick={send}>Send a new code</button>
+        {" · "}
+        <button type="button" className="adm-link" onClick={() => { setSent(false); setMsg(""); }}>Use a different email</button>
+      </p>
     </form>
   );
 }

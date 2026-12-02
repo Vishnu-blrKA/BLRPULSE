@@ -28,3 +28,4 @@ body:has(.adm) { background: #f4f2ee; }
 .adm-meta { font-size: 13px; color: #666; }
 .adm-kind { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: #eee; }
 .adm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-code { font-family: ui-monospace, Menlo, monospace; font-size: 28px !important; letter-spacing: .35em; text-align: center; }
