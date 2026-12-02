@@ -1,7 +1,21 @@
 // Renders events (events.js) and internships (internships.js) with search, categories, filters and tabs.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  // ─── Language (English / Kannada) ─────────────────────────
+  // All site text lives in i18n.js. t("key", {n: 3}) returns it in the current language,
+  // falling back to English. tv("type", "Meetup") translates a data value (type, field, mode).
+  const DICT = window.I18N || { en: {} };
+  let lang = "en";
+  try { if (localStorage.getItem("lang") === "kn") lang = "kn"; } catch (e) {}
+  const t = (key, vars = {}) => {
+    let v = (DICT[lang] || {})[key];
+    if (v === undefined) v = DICT.en[key];
+    if (v === undefined) return key;
+    return typeof v === "string" ? v.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m)) : v;
+  };
+  const tv = (prefix, value) => ((DICT[lang] || {})[`${prefix}.${value}`] ?? value);
+  const months = () => t("months");
 
   // ─── Icons (Lucide, MIT) ──────────────────────────────────
   const ICONS = {
@@ -45,29 +59,34 @@
   today.setHours(0, 0, 0, 0);
   const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const daysUntil = (s) => Math.round((parse(s) - today) / 86400000);
-  const fmt = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+  const fmt = (s) => { const d = parse(s); return `${d.getDate()} ${months()[d.getMonth()]} ${d.getFullYear()}`; };
   const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Keep the lowercase "x" in "TEDx" inside uppercase headings
   const tedx = (s) => esc(s).replace(/TEDx/g, 'TED<span class="lc">x</span>');
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const matches = (q, fields) => !q || fields.join(" ").toLowerCase().includes(q);
-  const fill = (sel, values) =>
-    [...new Set(values)].sort().forEach((v) => sel.insertAdjacentHTML("beforeend", `<option value="${esc(v)}">${esc(v)}</option>`));
+  // Refill a filter dropdown, keeping its first "All …" option. label() translates each value.
+  const fill = (sel, values, label = (v) => v) => {
+    while (sel.options.length > 1) sel.remove(1);
+    values.forEach((v) => sel.insertAdjacentHTML("beforeend", `<option value="${esc(v)}">${esc(label(v))}</option>`));
+  };
+  const uniq = (arr) => [...new Set(arr)].sort();
   const mapsURL = (place) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place}, Bengaluru`)}`;
   // Small embedded map for a card. Lazy-loaded, so maps only load as cards scroll into view.
   const mapTile = (e) => e.venueTBA
-    ? `<div class="card-map card-map-empty">${icon("pin")}<span>Venue not announced yet</span></div>`
-    : `<iframe class="card-map" title="Map of ${esc(e.venue)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+    ? `<div class="card-map card-map-empty">${icon("pin")}<span>${t("card.venueTBA")}</span></div>`
+    : `<iframe class="card-map" title="${esc(t("card.mapOf", { name: e.venue }))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
         src="https://maps.google.com/maps?q=${encodeURIComponent(`${e.venue}, ${e.area}, Bengaluru`)}&z=15&output=embed"></iframe>`;
 
-  function deadlineHTML(deadline, verb = "apply") {
+  function deadlineHTML(deadline) {
     if (!deadline) return "";
     const n = daysUntil(deadline);
-    if (n < 0) return `<div class="deadline closed">${icon("lock")}Applications closed</div>`;
-    if (n === 0) return `<div class="deadline soon">${icon("clock")}Applications close today</div>`;
-    if (n <= 7) return `<div class="deadline soon">${icon("clock")}${n} day${n > 1 ? "s" : ""} left to ${verb} · by ${fmt(deadline)}</div>`;
-    return `<div class="deadline open">${icon("check")}Apply by ${fmt(deadline)}</div>`;
+    const date = fmt(deadline);
+    if (n < 0) return `<div class="deadline closed">${icon("lock")}${t("dl.closed")}</div>`;
+    if (n === 0) return `<div class="deadline soon">${icon("clock")}${t("dl.today")}</div>`;
+    if (n <= 7) return `<div class="deadline soon">${icon("clock")}${t(n === 1 ? "dl.left1" : "dl.left", { n, date })}</div>`;
+    return `<div class="deadline open">${icon("check")}${t("dl.by", { date })}</div>`;
   }
 
   // ─── Data ─────────────────────────────────────────────────
@@ -92,24 +111,23 @@
   const state = { q: "", type: "", branch: "", area: "", cost: "", when: "upcoming", field: "", mode: "", pay: "", istatus: "open", wwhen: "upcoming", wtype: "", twhen: "upcoming" };
 
   // ─── Hero quotes ──────────────────────────────────────────
-  const QUOTES = [
-    "Bangalore never runs out of opportunities. We just keep missing them because they're scattered across a hundred places.",
-    "Every weekend in this city, someone ships their first project at a hackathon, lands an internship, or meets their co-founder at a meetup. It should be easy to be in that room.",
-    "Thousands of startups, the biggest tech companies on the planet, and some of the best colleges in India — all in one city. All of that deserves one place to find it.",
-    "The best opportunities in Bengaluru aren't hidden. They're just buried in WhatsApp forwards, LinkedIn posts and college notice boards.",
-  ];
+  const quotes = () => t("quotes");
   let qi = 0;
   let qTimer = null;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("quote-dots").innerHTML = QUOTES.map(
-    (_, i) => `<button type="button" class="qdot" data-i="${i}" aria-label="Show quote ${i + 1} of ${QUOTES.length}"></button>`
-  ).join("");
+  const buildQuoteDots = () => {
+    const q = quotes();
+    $("quote-dots").innerHTML = q.map(
+      (_, i) => `<button type="button" class="qdot" data-i="${i}" aria-label="${esc(t("quote.show", { i: i + 1, n: q.length }))}"></button>`
+    ).join("");
+  };
   function showQuote(i) {
-    qi = (i + QUOTES.length) % QUOTES.length;
+    const q = quotes();
+    qi = (i + q.length) % q.length;
     const el = $("quote-text");
     el.classList.remove("in");
     void el.offsetWidth; // restart fade-in
-    el.textContent = QUOTES[qi];
+    el.textContent = q[qi];
     el.classList.add("in");
     document.querySelectorAll(".qdot").forEach((d, j) => d.setAttribute("aria-current", String(j === qi)));
   }
@@ -123,54 +141,47 @@
   $("quote").addEventListener("mouseleave", startQuotes);
   $("quote").addEventListener("focusin", stopQuotes);
   $("quote").addEventListener("focusout", startQuotes);
+  buildQuoteDots();
   showQuote(0);
   startQuotes();
 
-  // ─── Static UI built from data ────────────────────────────
-  fill($("type"), events.map((e) => e.type));
-  BRANCHES.forEach((b) => $("branch").insertAdjacentHTML("beforeend", `<option value="${esc(b)}">${esc(b)}</option>`));
-  fill($("area"), events.map((e) => e.area));
-  fill($("field"), internships.map((i) => i.field));
-  fill($("mode"), internships.map((i) => i.mode));
-  fill($("wtype"), wellness.map((e) => e.type));
+  // ─── Static UI built from data (rebuilt when the language changes) ──
+  const CATS = ["Hackathon", "Tech Fest", "Internship", "Meetup", "Workshop", "Conference", "Expo", "TEDx", "Wellness", "Medical"];
+  function buildStatic() {
+    fill($("type"), uniq(events.map((e) => e.type)), (v) => tv("type", v));
+    fill($("branch"), BRANCHES, (v) => tv("field", v));
+    fill($("area"), uniq(events.map((e) => e.area)));
+    fill($("field"), uniq(internships.map((i) => i.field)), (v) => tv("field", v));
+    fill($("mode"), uniq(internships.map((i) => i.mode)), (v) => tv("mode", v));
+    fill($("wtype"), uniq(wellness.map((e) => e.type)), (v) => tv("type", v));
 
-  $("stats").innerHTML = [
-    [upcoming.filter((e) => e.type === "Hackathon").length, "hackathons"],
-    [upcoming.filter((e) => e.type === "Tech Fest").length, "tech fests"],
-    [upcoming.length, "upcoming events"],
-    [internships.filter(iOpen).length, "open internships"],
-  ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+    $("stats").innerHTML = [
+      [upcoming.filter((e) => e.type === "Hackathon").length, t("stats.hackathons")],
+      [upcoming.filter((e) => e.type === "Tech Fest").length, t("stats.techfests")],
+      [upcoming.length, t("stats.upcoming")],
+      [internships.filter(iOpen).length, t("stats.interns")],
+    ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
 
-  const CATS = [
-    ["Hackathon", "Hackathons", "Build, ship, win prizes"],
-    ["Tech Fest", "Tech Fests", "Company & college fests"],
-    ["Internship", "Internships", "Stipends & deadlines"],
-    ["Meetup", "Meetups", "Talks & networking"],
-    ["Workshop", "Workshops", "Hands-on learning"],
-    ["Conference", "Conferences", "Talks & research"],
-    ["Expo", "Expos", "Industry shows & exhibitions"],
-    ["TEDx", "TEDx Talks", "Independent talks"],
-    ["Wellness", "Wellness", "Runs, rides & fitness"],
-    ["Medical", "Medical", "Conferences & health summits"],
-  ];
-  $("categories").innerHTML = CATS.map(([t, label, blurb]) => {
-    const n = t === "Internship" ? internships.filter(iOpen).length
-      : t === "Wellness" ? wUpcoming.length
-      : t === "TEDx" ? tUpcoming.length
-      : t === "Medical" ? upcoming.filter((e) => (e.branches || []).includes("Medical")).length
-      : upcoming.filter((e) => e.type === t).length;
-    const what = t === "Internship" ? "open" : "upcoming";
-    return `<button class="cat" type="button" data-type="${t}" aria-pressed="false">
-      ${t === "TEDx" ? '<img class="cat-logo" src="assets/tedx-logo.png" alt="" width="200" height="116" />' : `<span class="cat-icon">${icon(t)}</span>`}
-      <span><b>${tedx(label)}</b><span>${n} ${what} · ${blurb}</span></span>
-    </button>`;
-  }).join("");
+    $("categories").innerHTML = CATS.map((c) => {
+      const n = c === "Internship" ? internships.filter(iOpen).length
+        : c === "Wellness" ? wUpcoming.length
+        : c === "TEDx" ? tUpcoming.length
+        : c === "Medical" ? upcoming.filter((e) => (e.branches || []).includes("Medical")).length
+        : upcoming.filter((e) => e.type === c).length;
+      const count = t(c === "Internship" ? "cat.open" : "cat.upcoming", { n });
+      return `<button class="cat" type="button" data-type="${c}" aria-pressed="false">
+        ${c === "TEDx" ? '<img class="cat-logo" src="assets/tedx-logo.png" alt="" width="200" height="116" />' : `<span class="cat-icon">${icon(c)}</span>`}
+        <span><b>${tedx(t(`cat.${c}`))}</b><span>${count} · ${esc(t(`blurb.${c}`))}</span></span>
+      </button>`;
+    }).join("");
 
-  // Branch chips: how many upcoming events suit each branch
-  $("branches").innerHTML = BRANCHES.map((b) => {
-    const n = upcoming.filter((e) => (e.branches || []).includes(b)).length;
-    return `<button class="branch-chip" type="button" data-branch="${esc(b)}" aria-pressed="false">${esc(b)}<span>${n}</span></button>`;
-  }).join("");
+    // Field chips: how many upcoming events suit each field
+    $("branches").innerHTML = BRANCHES.map((b) => {
+      const n = upcoming.filter((e) => (e.branches || []).includes(b)).length;
+      return `<button class="branch-chip" type="button" data-branch="${esc(b)}" aria-pressed="false">${esc(tv("field", b))}<span>${n}</span></button>`;
+    }).join("");
+  }
+  buildStatic();
 
   // Popular searches: most-used tags/skills across upcoming events + open internships
   const tagCounts = {};
@@ -205,23 +216,23 @@
       <article class="card" data-type="${esc(e.type)}">
         <div class="card-top">
           <div class="pills">
-            <span class="type-pill">${icon(e.type)}<span>${tedx(e.type)}</span></span>${e.free ? '<span class="free-pill">Free</span>' : ""}
+            <span class="type-pill">${icon(e.type)}<span>${tedx(tv("type", e.type))}</span></span>${e.free ? `<span class="free-pill">${t("card.free")}</span>` : ""}
           </div>
-          <div class="date-badge" aria-hidden="true"><span class="m">${MONTHS[s.getMonth()]}</span><span class="d">${s.getDate()}</span></div>
+          <div class="date-badge" aria-hidden="true"><span class="m">${months()[s.getMonth()]}</span><span class="d">${s.getDate()}</span></div>
         </div>
-        ${e.company ? `<div class="host">${icon("building")}Hosted by <b>${esc(e.company)}</b></div>` : ""}
+        ${e.company ? `<div class="host">${icon("building")}${t("card.hostedBy")} <b>${esc(e.company)}</b></div>` : ""}
         <h3>${tedx(e.name)}</h3>
-        <p class="organiser">by ${esc(e.organiser)}</p>
+        <p class="organiser">${esc(t("card.by", { name: e.organiser }))}</p>
         <p class="desc">${esc(e.description)}</p>
-        ${(e.branches || []).length ? `<div class="branches"><span class="sr-only">Branches: </span>${e.branches.map((b) => `<span>${esc(b)}</span>`).join("")}</div>` : ""}
+        ${(e.branches || []).length ? `<div class="branches"><span class="sr-only">${t("card.fields")} </span>${e.branches.map((b) => `<span>${esc(tv("field", b))}</span>`).join("")}</div>` : ""}
         <ul class="meta">
           <li>${icon("calendar")}<span>${range}${e.time ? ` · ${esc(e.time)}` : ""}</span></li>
           <li>${icon("pin")}<span>${e.venueTBA
             ? `${esc(e.venue)} · ${esc(e.area)}`
             : `<a href="${mapsURL(`${e.venue}, ${e.area}`)}" target="_blank" rel="noopener">${esc(e.venue)}, ${esc(e.area)}${icon("external")}</a>`}</span></li>
-          <li>${icon("ticket")}<span>${e.free === true ? "Free entry" : esc(e.price || (e.free === false ? "Paid" : "Cost on the official page"))}</span></li>
+          <li>${icon("ticket")}<span>${e.free === true ? t("card.freeEntry") : esc(e.price || (e.free === false ? t("card.paid") : t("card.costOfficial")))}</span></li>
           ${e.prize ? `<li>${icon("trophy")}<span>${esc(e.prize)}</span></li>` : ""}
-          ${e.teamSize ? `<li>${icon("users")}<span>Teams of ${esc(e.teamSize)}</span></li>` : ""}
+          ${e.teamSize ? `<li>${icon("users")}<span>${esc(t("card.teams", { n: e.teamSize }))}</span></li>` : ""}
           ${e.distances ? `<li>${icon("Run")}<span>${esc(e.distances)}</span></li>` : ""}
         </ul>
         ${mapTile(e)}
@@ -229,9 +240,9 @@
         <div class="tags">${(e.tags || []).map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
         <div class="card-actions">
           ${open
-            ? `<a class="btn" href="${esc(e.applyLink)}" target="_blank" rel="noopener">Apply / Register${icon("external")}</a>`
-            : `<span class="btn" aria-disabled="true">${past ? "Event ended" : "Applications closed"}</span>`}
-          ${past ? "" : `<a class="btn-ghost" href="${calendarURL(e)}" target="_blank" rel="noopener" aria-label="Add ${esc(e.name)} to Google Calendar">${icon("calendarPlus")}<span>Calendar</span></a>`}
+            ? `<a class="btn" href="${esc(e.applyLink)}" target="_blank" rel="noopener">${t("card.apply")}${icon("external")}</a>`
+            : `<span class="btn" aria-disabled="true">${past ? t("card.ended") : t("card.closed")}</span>`}
+          ${past ? "" : `<a class="btn-ghost" href="${calendarURL(e)}" target="_blank" rel="noopener" aria-label="${esc(t("card.calendarAria", { name: e.name }))}">${icon("calendarPlus")}<span>${t("card.calendar")}</span></a>`}
         </div>
       </article>`;
   }
@@ -240,21 +251,21 @@
   function internCard(i) {
     const open = iOpen(i);
     const initials = i.company.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-    const place = i.mode === "Remote" ? "Remote" : `${esc(i.mode)} · <a href="${mapsURL(`${i.company} office, ${i.area}`)}" target="_blank" rel="noopener">${esc(i.area)}${icon("external")}</a>`;
+    const place = i.mode === "Remote" ? t("intern.remote") : `${esc(tv("mode", i.mode))} · <a href="${mapsURL(`${i.company} office, ${i.area}`)}" target="_blank" rel="noopener">${esc(i.area)}${icon("external")}</a>`;
     return `
       <article class="card intern" data-type="Internship">
         <div class="card-top">
           <div class="company">
             <span class="avatar" aria-hidden="true">${esc(initials)}</span>
-            <span><b>${esc(i.company)}</b><span class="field">${esc(i.field)}</span></span>
+            <span><b>${esc(i.company)}</b><span class="field">${esc(tv("field", i.field))}</span></span>
           </div>
-          <span class="mode-pill mode-${slug(i.mode)}">${esc(i.mode)}</span>
+          <span class="mode-pill mode-${slug(i.mode)}">${esc(tv("mode", i.mode))}</span>
         </div>
         <h3>${esc(i.role)}</h3>
         <p class="desc">${esc(i.description)}</p>
         <ul class="meta">
-          <li>${icon("wallet")}<span class="${i.paid ? "stipend" : ""}">${esc(i.stipend || (i.paid ? "Paid" : "Unpaid"))}</span></li>
-          <li>${icon("hourglass")}<span>${esc(i.duration)}${i.startDate ? ` · starts ${fmt(i.startDate)}` : ""}</span></li>
+          <li>${icon("wallet")}<span class="${i.paid ? "stipend" : ""}">${esc(i.stipend || (i.paid ? t("intern.paid") : t("intern.unpaid")))}</span></li>
+          <li>${icon("hourglass")}<span>${esc(i.duration)}${i.startDate ? ` · ${t("intern.starts", { date: fmt(i.startDate) })}` : ""}</span></li>
           <li>${icon("pin")}<span>${place}</span></li>
           ${i.eligibility ? `<li>${icon("grad")}<span>${esc(i.eligibility)}</span></li>` : ""}
         </ul>
@@ -262,14 +273,14 @@
         <div class="tags">${(i.skills || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
         <div class="card-actions">
           ${open
-            ? `<a class="btn" href="${esc(i.applyLink)}" target="_blank" rel="noopener">Apply now${icon("external")}</a>`
-            : `<span class="btn" aria-disabled="true">Applications closed</span>`}
+            ? `<a class="btn" href="${esc(i.applyLink)}" target="_blank" rel="noopener">${t("intern.apply")}${icon("external")}</a>`
+            : `<span class="btn" aria-disabled="true">${t("card.closed")}</span>`}
         </div>
       </article>`;
   }
 
   // ─── Render ───────────────────────────────────────────────
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const countText = (n, one, many) => (n === 1 ? t(one) : t(many, { n }));
 
   function renderEvents() {
     const q = state.q.toLowerCase();
@@ -290,14 +301,14 @@
     if (state.when === "open") list.sort((a, b) => parse(a.applyDeadline || a.startDate) - parse(b.applyDeadline || b.startDate));
 
     $("grid").innerHTML = list.map(eventCard).join("");
-    $("count").textContent = `Showing ${plural(list.length, "event")}`;
+    $("count").textContent = countText(list.length, "count.event", "count.events");
     $("empty").hidden = list.length > 0;
     $("clear").hidden = !(state.q || state.type || state.branch || state.area || state.cost);
     $("empty-hint").textContent = state.q
-      ? `Nothing for “${state.q}”. Try a broader word like “AI” or “web”, or check the Past tab.`
+      ? t("hint.events.q", { q: state.q })
       : state.branch
-        ? `No ${state.branch} events listed yet. Know one? Send it with “Submit a listing” below.`
-        : "Try another area or type, or check the Past tab.";
+        ? t("hint.events.field", { field: tv("field", state.branch) })
+        : t("hint.events");
   }
 
   function renderInternships() {
@@ -312,10 +323,10 @@
       return matches(iq, [i.role, i.company, i.field, i.mode, i.area, i.description, i.eligibility, ...(i.skills || [])]);
     });
     $("igrid").innerHTML = list.map(internCard).join("");
-    $("icount").textContent = `Showing ${plural(list.length, "internship")}`;
+    $("icount").textContent = countText(list.length, "count.intern", "count.interns");
     $("iempty").hidden = list.length > 0;
     $("iclear").hidden = !(state.q || state.field || state.mode || state.pay);
-    $("iempty-hint").textContent = state.q ? `Nothing for “${state.q}”. Try a skill like “Python” or a field like “Design”.` : "Try another field or work mode.";
+    $("iempty-hint").textContent = state.q ? t("hint.interns.q", { q: state.q }) : t("hint.interns");
   }
 
   function renderWellness() {
@@ -328,10 +339,10 @@
     });
     if (state.wwhen === "past") list = list.reverse();
     $("wgrid").innerHTML = list.map(eventCard).join("");
-    $("wcount").textContent = `Showing ${list.length} wellness event${list.length === 1 ? "" : "s"}`;
+    $("wcount").textContent = countText(list.length, "count.wellOne", "count.well");
     $("wempty").hidden = list.length > 0;
     $("wclear").hidden = !(state.q || state.wtype);
-    $("wempty-hint").textContent = state.q ? `Nothing for “${state.q}”. Try “run”, “10K” or “cycling”.` : "Try another activity, or check the Past tab.";
+    $("wempty-hint").textContent = state.q ? t("hint.well.q", { q: state.q }) : t("hint.well");
   }
 
   function renderTalks() {
@@ -343,7 +354,7 @@
     });
     if (state.twhen === "past") list = list.reverse();
     $("tgrid").innerHTML = list.map(eventCard).join("");
-    $("tcount").textContent = `Showing ${list.length} TEDx event${list.length === 1 ? "" : "s"}`;
+    $("tcount").textContent = countText(list.length, "count.talk", "count.talks");
     $("tempty").hidden = list.length > 0;
   }
 
@@ -417,6 +428,70 @@
   const clearWellness = () => set({ q: "", wtype: "" });
   $("wclear").addEventListener("click", clearWellness);
   $("wempty-clear").addEventListener("click", clearWellness);
+
+  // ─── Submission form ──────────────────────────────────────
+  const form = $("submit-form");
+  if (form) {
+    const status = $("form-status");
+    const syncCategory = () => {
+      const cat = form.category.value;
+      form.querySelectorAll("[data-hide-for]").forEach((el) => (el.hidden = el.dataset.hideFor === cat));
+      form.querySelectorAll("[data-show-for]").forEach((el) => (el.hidden = el.dataset.showFor !== cat));
+    };
+    form.category.addEventListener("change", syncCategory);
+    syncCategory();
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      status.className = "form-status";
+      status.textContent = t("form.sending");
+      try {
+        const r = await fetch("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(out.error || t("form.err"));
+        form.reset();
+        syncCategory();
+        status.className = "form-status ok";
+        status.textContent = t("form.ok");
+      } catch (e) {
+        status.className = "form-status err";
+        status.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // ─── Language toggle ──────────────────────────────────────
+  // Swap every tagged piece of page text, then rebuild the parts built from data.
+  function applyStaticText() {
+    document.documentElement.lang = lang;
+    document.title = t("meta.title");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const v = t(el.dataset.i18n);
+      if (v.includes("<")) el.innerHTML = v; else el.textContent = v;
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+    document.querySelectorAll("[data-i18n-alt]").forEach((el) => (el.alt = t(el.dataset.i18nAlt)));
+    const btn = $("lang-toggle");
+    btn.textContent = t("lang.toggle");
+    btn.setAttribute("aria-label", t("lang.aria"));
+    btn.setAttribute("lang", lang === "kn" ? "en" : "kn");
+  }
+  function setLang(next) {
+    lang = next;
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+    applyStaticText();
+    buildStatic();
+    buildQuoteDots();
+    showQuote(qi);
+    render();
+  }
+  $("lang-toggle").addEventListener("click", () => setLang(lang === "kn" ? "en" : "kn"));
+  if (lang !== "en") { applyStaticText(); buildStatic(); buildQuoteDots(); showQuote(qi); }
 
   render();
 })();

@@ -1,0 +1,54 @@
+# Every night at 3:00 AM IST: refresh internships and TEDx events, check Apply links,
+# and open (or update) one pull request with the changes. Merging it puts them live.
+name: Nightly listing update
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 21:30 UTC = 03:00 IST
+  workflow_dispatch: # lets you run it any time from the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: nightly-listings
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BRANCH: bot/nightly-listings
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check job boards, TED and Apply links
+        id: update
+        run: node scripts/update-listings.mjs
+
+      - name: Open or update the pull request
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "blrpulse-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add events.js internships.js wellness.js talks.js
+          git commit -m "Nightly listing update: ${{ steps.update.outputs.summary }}"
+          git push --force origin "$BRANCH"
+          if gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$BRANCH" --body-file .listings-report.md --title "Listing update: ${{ steps.update.outputs.summary }}"
+          else
+            gh pr create --head "$BRANCH" --base main --body-file .listings-report.md \
+              --title "Listing update: ${{ steps.update.outputs.summary }}"
+          fi
+
+      - name: Nothing to change
+        if: steps.update.outputs.changed != 'true'
+        run: echo "No listing changes tonight."
