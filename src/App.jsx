@@ -6,9 +6,9 @@ import { internOpen } from "./lib/dates";
 import { uniq, goTo, BRANCHES } from "./lib/ui";
 import { INITIAL, filterAll, searchTarget, suggestions } from "./lib/filters";
 import { Header, Hero, Why, Browse } from "./components/Top";
-import { Events, Internships, Talks, Wellness } from "./components/Sections";
+import { Events, Internships, Talks, Wellness, Trusted } from "./components/Sections";
 import { SubmitForm, Footer, Badge } from "./components/Bottom";
-import { useUpvotes, organiserTotals, UpvoteContext } from "./lib/upvotes";
+import { useUpvotes, organiserTotals, UpvoteContext, organiserKey } from "./lib/upvotes";
 import { useVerified, VerifiedContext } from "./lib/verified";
 
 export default function App() {
@@ -16,9 +16,17 @@ export default function App() {
   const data = useListings();
   const [s, setS] = useState(INITIAL);
   const set = (patch) => setS((p) => ({ ...p, ...patch }));
-  const lists = useMemo(() => filterAll(data, s), [data, s]);
-  const votes = useUpvotes();
   const verified = useVerified();
+  const lists = useMemo(() => filterAll(data, s, verified), [data, s, verified]);
+  const votes = useUpvotes();
+  // Trusted picks: upcoming events, talks and wellness from verified organisers or host companies, soonest first.
+  const trusted = useMemo(() => {
+    if (!verified.size) return [];
+    const ok = (e) => verified.has(organiserKey(e.organiser)) || (e.company && verified.has(organiserKey(e.company)));
+    return [...upcomingOf(data.events), ...upcomingOf(data.talks), ...upcomingOf(data.wellness)]
+      .filter(ok)
+      .sort((x, y) => x.startDate.localeCompare(y.startDate));
+  }, [data, verified]);
   const upvotes = useMemo(() => ({ ...votes, byOrganiser: organiserTotals(data, votes.totals) }), [votes, data]);
 
   // Listings arrive after the page opens, so jump to a #section link once they're in.
@@ -64,7 +72,7 @@ export default function App() {
   }, [data]);
 
   // Scroll to the first section with results for a search (computed with the new query).
-  const jumpFor = (q) => goTo(searchTarget(filterAll(data, { ...s, q })));
+  const jumpFor = (q) => goTo(searchTarget(filterAll(data, { ...s, q }, verified)));
 
   // What the search box shows under itself: suggestions, counts, and what it understood.
   const results = useMemo(() => ({
@@ -98,11 +106,12 @@ export default function App() {
   return (
     <UpvoteContext.Provider value={upvotes}>
     <VerifiedContext.Provider value={verified}>
-      <Header />
+      <Header showTrusted={trusted.length > 0} />
       <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} onPick={onPick} results={results} popular={derived.popular} stats={derived.stats} />
       <Why />
       <Browse counts={derived.counts} fieldCounts={derived.fieldCounts} state={s} onTile={onTile}
         onField={(b) => { set({ branch: s.branch === b ? "" : b }); goTo("events"); }} />
+      <Trusted list={trusted} />
       {data.error && <p className="wrap load-error" role="alert">{t("load.error")}</p>}
       <Events list={lists.events} s={s} set={set} types={derived.types} areas={derived.areas} branches={BRANCHES} loading={data.loading} />
       <Internships list={lists.internships} s={s} set={set} fields={derived.fields} modes={derived.modes} loading={data.loading} />

@@ -78,7 +78,7 @@ function MapTile({ e }) {
   );
 }
 
-export function EventCard({ e }) {
+export function EventCard({ e, idPrefix = "l" }) {
   const { t, tv, fmt } = useLang();
   const start = parse(e.startDate);
   const range = e.endDate && e.endDate !== e.startDate ? `${fmt(e.startDate)} – ${fmt(e.endDate)}` : fmt(e.startDate);
@@ -86,7 +86,7 @@ export function EventCard({ e }) {
   const past = isPast(e);
   const cost = e.free === true ? t("card.freeEntry") : e.price || (e.free === false ? t("card.paid") : t("card.costOfficial"));
   return (
-    <article className="card" id={`l-${e.id}`} data-type={e.type}>
+    <article className="card" id={`${idPrefix}-${e.id}`} data-type={e.type}>
       <div className="card-top">
         <div className="pills">
           <span className="type-pill"><Icon name={e.type} /><span><Tedx>{tv("type", e.type)}</Tedx></span></span>

@@ -439,6 +439,11 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 .dark .verified circle { fill: #22c55e; }
 .verified path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Trusted picks: a light green section between Browse and Events */
+.trusted { --bg: #ecf7ef; --line: rgba(21, 128, 61, 0.25); border-top: 6px solid var(--green); }
+.trusted h2 .serif { color: var(--green); }
+.trusted-more { text-align: center; margin: 28px 0 0; }
+
 /* Map tile on each event card */
 .card-map { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--line); background: var(--line); filter: grayscale(1) contrast(1.05); transition: filter .25s; }
 .card:hover .card-map, .card-map:focus { filter: none; }

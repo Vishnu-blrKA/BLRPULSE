@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLang, Html } from "../lib/i18n";
 import { Icon, Tedx, goTo, BRANCHES } from "../lib/ui";
 
-export function Header() {
+export function Header({ showTrusted }) {
   const { t, lang, setLang } = useLang();
-  const nav = [["why", "nav.why"], ["browse", "nav.browse"], ["events", "nav.events"], ["internships", "nav.internships"], ["talks", "nav.tedx"], ["wellness", "nav.wellness"]];
+  const nav = [["why", "nav.why"], ["browse", "nav.browse"], ...(showTrusted ? [["trusted", "nav.trusted"]] : []), ["events", "nav.events"], ["internships", "nav.internships"], ["talks", "nav.tedx"], ["wellness", "nav.wellness"]];
   return (
     <header className="site-header">
       <a href="#" className="logo hbox" aria-label={t("logo.aria")}>

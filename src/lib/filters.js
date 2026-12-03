@@ -1,9 +1,10 @@
 // Filtering for the four sections. The search box is understood by lib/search.js.
 import { parse, isPast, isOpen, internOpen } from "./dates";
 import { parseQuery, matchesQuery, textOf, correctTypos } from "./search";
+import { organiserKey } from "./upvotes";
 
 export const INITIAL = {
-  q: "", type: "", branch: "", area: "", cost: "", when: "upcoming",
+  q: "", type: "", branch: "", area: "", cost: "", trust: "", when: "upcoming",
   field: "", mode: "", pay: "", istatus: "open",
   wwhen: "upcoming", wtype: "", twhen: "upcoming",
 };
@@ -29,7 +30,9 @@ export function understand(data, raw) {
   return { q, fixed, texts };
 }
 
-export function filterAll(data, s) {
+// `verified` is the set of verified organiser keys (for the "Verified only" filter).
+export function filterAll(data, s, verified = new Set()) {
+  const isVerified = (e) => verified.has(organiserKey(e.organiser)) || (e.company && verified.has(organiserKey(e.company)));
   const { q, fixed, texts } = understand(data, s.q);
   const hit = (item, kind) => matchesQuery(item, kind, q, texts.get(item));
 
@@ -42,6 +45,7 @@ export function filterAll(data, s) {
     if (s.area && e.area !== s.area) return false;
     if (s.cost === "free" && !e.free) return false;
     if (s.cost === "paid" && e.free !== false) return false;
+    if (s.trust === "verified" && !isVerified(e)) return false;
     return hit(e, "event");
   });
   if (s.when === "past") events = events.reverse();

@@ -1,3 +1,4 @@
+import { useState } from "react";
 // The four listing sections: events, internships, TEDx talks and wellness.
 import { useLang, Html } from "../lib/i18n";
 import { Icon } from "../lib/ui";
@@ -66,8 +67,8 @@ function Head({ kicker, h2, children }) {
 
 export function Events({ list, s, set, types, areas, branches, loading }) {
   const { t, tv } = useLang();
-  const clear = () => set({ q: "", type: "", branch: "", area: "", cost: "" });
-  const hint = s.q ? t("hint.events.q", { q: s.q }) : s.branch ? t("hint.events.field", { field: tv("field", s.branch) }) : t("hint.events");
+  const clear = () => set({ q: "", type: "", branch: "", area: "", cost: "", trust: "" });
+  const hint = s.trust && !s.q && !s.type && !s.branch && !s.area && !s.cost ? t("hint.events.trust") : s.q ? t("hint.events.q", { q: s.q }) : s.branch ? t("hint.events.field", { field: tv("field", s.branch) }) : t("hint.events");
   return (
     <main className="section dark" id="events">
       <div className="wrap">
@@ -80,7 +81,8 @@ export function Events({ list, s, set, types, areas, branches, loading }) {
             <Select id="branch" label="f.field" all="f.allFields" value={s.branch} onChange={(branch) => set({ branch })} options={branches} labelOf={(v) => tv("field", v)} />
             <Select id="area" label="f.area" all="f.allAreas" value={s.area} onChange={(area) => set({ area })} options={areas} />
             <Select id="cost" label="f.cost" all="f.costAll" value={s.cost} onChange={(cost) => set({ cost })} options={[["free", "f.costFree"], ["paid", "f.costPaid"]]} />
-            <ClearBtn show={!!(s.q || s.type || s.branch || s.area || s.cost)} onClick={clear} />
+            <Select id="trust" label="f.trust" all="f.trustAll" value={s.trust} onChange={(trust) => set({ trust })} options={[["verified", "f.trustOnly"]]} />
+            <ClearBtn show={!!(s.q || s.type || s.branch || s.area || s.cost || s.trust)} onClick={clear} />
           </div>
         </div>
         <Results list={list} one="count.event" many="count.events" render={(e) => <EventCard key={e.id} e={e} />}
@@ -109,6 +111,28 @@ export function Internships({ list, s, set, fields, modes, loading }) {
         </div>
         <Results list={list} one="count.intern" many="count.interns" render={(i) => <InternCard key={i.id} i={i} />}
           emptyH="interns.emptyH" hint={s.q ? t("hint.interns.q", { q: s.q }) : t("hint.interns")} onClear={clear} loading={loading} />
+      </div>
+    </section>
+  );
+}
+
+// Upcoming events from organisers or companies an admin has verified. Hidden when there are none.
+export function Trusted({ list }) {
+  const { t } = useLang();
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const shown = all ? list : list.slice(0, 6);
+  return (
+    <section className="section light trusted" id="trusted">
+      <div className="wrap">
+        <Head kicker="trusted.kicker" h2="trusted.h2" />
+        <p className="result-count">{list.length === 1 ? t("count.trusted1") : t("count.trusted", { n: list.length })}</p>
+        <div className="grid">{shown.map((e) => <EventCard key={e.id} e={e} idPrefix="t" />)}</div>
+        {list.length > 6 && (
+          <p className="trusted-more">
+            <button type="button" className="btn-ghost" onClick={() => setAll(!all)}>{all ? t("trusted.less") : t("trusted.all", { n: list.length })}</button>
+          </p>
+        )}
       </div>
     </section>
   );
