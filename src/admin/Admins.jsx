@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { displayName, isUsername, tempPassword } from "./names";
+import SignIns, { useLastSignIns, ago } from "./SignIns";
 
 // Calls the admin-users function and returns its error message, if any.
 async function callAdminUsers(body) {
@@ -59,6 +60,7 @@ export default function Admins({ me }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  const last = useLastSignIns();
 
   useEffect(() => {
     supabase.rpc("list_admins").then(({ data, error }) => (error ? setErr(error.message) : setRows(data)));
@@ -137,7 +139,7 @@ export default function Admins({ me }) {
             {rows.map((r) => (
               <li key={r.email} className={`adm-org${r.status === "admin" ? " on" : ""}`}>
                 <span><b>{displayName(r.email)}</b>
-                  <span className="adm-meta">{r.status === "admin" ? (isUsername(r.email) ? "Admin · username" : "Admin · email") : "Invited, hasn't signed in yet"}{r.email === me ? " · you" : ""}</span></span>
+                  <span className="adm-meta">{r.status === "admin" ? (isUsername(r.email) ? "Admin · username" : "Admin · email") : "Invited, hasn't signed in yet"}{r.email === me ? " · you" : ""}{r.status === "admin" ? ` · ${last[r.email] ? `last signed in ${ago(last[r.email])}` : "no sign-ins recorded yet"}` : ""}</span></span>
                 <span className="adm-actions">
                   {r.status === "admin" && isUsername(r.email) && r.email !== me && <button className="adm-btn ghost" onClick={() => resetPassword(r.email)}>Reset password</button>}
                   {r.email !== me && <button className="adm-btn ghost" onClick={() => remove(r.email)}>{r.status === "admin" ? "Remove" : "Cancel invite"}</button>}
@@ -147,6 +149,8 @@ export default function Admins({ me }) {
           </ul>
         )}
       </section>
+
+      <SignIns />
     </div>
   );
 }

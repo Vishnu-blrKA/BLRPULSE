@@ -19,6 +19,7 @@ A **React** site (built with Vite) on **Vercel**, with listings stored in **Supa
 | `supabase/verified.sql` | Verified organisers (green tick), managed at /admin → Organisers |
 | `supabase/admin-tools.sql` | Admin helpers: add/remove admins from /admin → Admins, upvote numbers for the Overview |
 | `supabase/functions/admin-users/` | Supabase Edge Function that creates username/password admins and resets their passwords (deployed in Supabase → Edge Functions; "Verify JWT" off, it checks admin access itself) |
+| `supabase/sign-in-log.sql` | Sign-in history: every admin sign-in (who, when, how, device, IP), shown at /admin → Admins |
 | `scripts/update-listings.mjs` | The nightly update (job boards, TED, link checks) |
 | `scripts/sources.json` | Which company job boards the nightly update checks |
 | `legacy-*` | The old plain-HTML site, kept for reference |
