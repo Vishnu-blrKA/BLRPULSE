@@ -3,9 +3,10 @@
 // the database enforces that (row level security), not this page.
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { organiserKey } from "../lib/upvotes";
 import "./admin.css";
 
-const TABS = [["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"]];
+const TABS = [["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"], ["organisers", "Organisers"]];
 const title = (r) => r.data.name || r.data.role || "(untitled)";
 
 // Two steps: email → a 6-digit code arrives (the email also has a sign-in link) → enter the code.
@@ -111,6 +112,68 @@ function Row({ r, onChanged }) {
   );
 }
 
+// Every organiser and company in published listings, with a Verify button (green tick on the site).
+function Organisers({ q }) {
+  const [rows, setRows] = useState(null);
+  const [verified, setVerified] = useState(new Map());
+  const [err, setErr] = useState("");
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    (async () => {
+      const [l, v, u] = await Promise.all([
+        supabase.from("listings").select("id, kind, data").eq("status", "published"),
+        supabase.from("verified_organisers").select("key, name"),
+        supabase.rpc("upvote_totals"),
+      ]);
+      if (l.error || v.error) { setErr((l.error || v.error).message); return; }
+      const votes = Object.fromEntries((u.data || []).map((r) => [r.listing_id, Number(r.votes)]));
+      const by = new Map();
+      for (const r of l.data) {
+        for (const name of [r.data.organiser, r.data.company]) {
+          if (!name) continue;
+          const k = organiserKey(name);
+          const o = by.get(k) || { key: k, name, listings: 0, upvotes: 0, kinds: new Set() };
+          o.listings += 1;
+          o.upvotes += name === r.data.organiser ? votes[r.id] || 0 : 0;
+          o.kinds.add(r.kind);
+          by.set(k, o);
+        }
+      }
+      setVerified(new Map(v.data.map((x) => [x.key, x.name])));
+      setRows([...by.values()]);
+    })();
+  }, [tick]);
+
+  async function toggle(o) {
+    setErr("");
+    const { error } = verified.has(o.key)
+      ? await supabase.from("verified_organisers").delete().eq("key", o.key)
+      : await supabase.from("verified_organisers").insert({ key: o.key, name: o.name });
+    if (error) setErr(error.message); else setTick((n) => n + 1);
+  }
+
+  if (!rows) return <p>{err || "Loading organisers…"}</p>;
+  const shown = rows
+    .filter((o) => !q || o.name.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => verified.has(b.key) - verified.has(a.key) || b.upvotes - a.upvotes || b.listings - a.listings || a.name.localeCompare(b.name));
+  return (
+    <>
+      <p className="adm-count">{shown.length} organisers and companies · {verified.size} verified. Verified ones get a green ✓ on the site.</p>
+      {err && <p className="adm-err">{err}</p>}
+      <div className="adm-orgs">
+        {shown.map((o) => (
+          <div key={o.key} className={`adm-org${verified.has(o.key) ? " on" : ""}`}>
+            <span><b>{o.name}</b>{verified.has(o.key) && <span className="adm-tick" aria-label="verified"> ✓</span>}
+              <span className="adm-meta">{o.listings} listing{o.listings === 1 ? "" : "s"} · {[...o.kinds].join(", ")}{o.upvotes ? ` · ▲ ${o.upvotes}` : ""}</span></span>
+            <button className={`adm-btn${verified.has(o.key) ? " ghost" : ""}`} onClick={() => toggle(o)}>{verified.has(o.key) ? "Remove tick" : "Verify"}</button>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function Dashboard({ session }) {
   const [isAdmin, setIsAdmin] = useState(null);
   const [tab, setTab] = useState("pending");
@@ -123,7 +186,7 @@ function Dashboard({ session }) {
   }, [session.user.id]);
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || tab === "organisers") return;
     supabase.from("listings").select("*").eq("status", tab).order("submitted_at", { ascending: false })
       .then(({ data }) => setRows(data || []));
   }, [isAdmin, tab, tick]);
@@ -152,11 +215,13 @@ function Dashboard({ session }) {
         <input type="search" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />
         <span>{session.user.email} · <button className="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button></span>
       </div>
+      {tab === "organisers" ? <Organisers q={q} /> : <>
       <p className="adm-count">
         {shown.length} {tab}
         {tab === "pending" && shown.length > 1 && <> · <button className="adm-link" onClick={approveAll}>Approve all {shown.length}</button></>}
       </p>
       {shown.map((r) => <Row key={r.id + r.updated_at} r={r} onChanged={() => setTick((n) => n + 1)} />)}
+      </>}
     </>
   );
 }

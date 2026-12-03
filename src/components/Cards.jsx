@@ -2,6 +2,19 @@ import { useLang } from "../lib/i18n";
 import { Icon, Tedx, mapsURL } from "../lib/ui";
 import { parse, ymd, endOf, isPast, isOpen, internOpen, daysUntil } from "../lib/dates";
 import { useUpvoteContext, organiserKey } from "../lib/upvotes";
+import { useIsVerified } from "../lib/verified";
+
+// Green tick for organisers and companies an admin has verified.
+function Verified({ name }) {
+  const { t } = useLang();
+  if (!useIsVerified(name)) return null;
+  return (
+    <span className="verified" title={t("ver.title")}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d="m7 12.5 3.2 3.2L17 9" /></svg>
+      <span className="sr-only">{t("ver.title")}</span>
+    </span>
+  );
+}
 
 // "▲ 34": total upvotes across this organiser's past events.
 function OrganiserScore({ name }) {
@@ -83,9 +96,9 @@ export function EventCard({ e }) {
           <span className="m">{t("months")[start.getMonth()]}</span><span className="d">{start.getDate()}</span>
         </div>
       </div>
-      {e.company && <div className="host"><Icon name="building" />{t("card.hostedBy")} <b>{e.company}</b></div>}
+      {e.company && <div className="host"><Icon name="building" />{t("card.hostedBy")} <b>{e.company}</b><Verified name={e.company} /></div>}
       <h3><Tedx>{e.name}</Tedx></h3>
-      <p className="organiser">{t("card.by", { name: e.organiser })} <OrganiserScore name={e.organiser} /></p>
+      <p className="organiser">{t("card.by", { name: e.organiser })}<Verified name={e.organiser} /> <OrganiserScore name={e.organiser} /></p>
       <p className="desc">{e.description}</p>
       {e.branches?.length > 0 && (
         <div className="branches"><span className="sr-only">{t("card.fields")} </span>
@@ -130,7 +143,7 @@ export function InternCard({ i }) {
       <div className="card-top">
         <div className="company">
           <span className="avatar" aria-hidden="true">{initials}</span>
-          <span><b>{i.company}</b><span className="field">{tv("field", i.field)}</span></span>
+          <span><b>{i.company}<Verified name={i.company} /></b><span className="field">{tv("field", i.field)}</span></span>
         </div>
         <span className={`mode-pill mode-${slug}`}>{tv("mode", i.mode)}</span>
       </div>

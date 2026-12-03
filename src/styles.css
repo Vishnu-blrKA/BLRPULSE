@@ -432,6 +432,13 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 .org-score .icon { width: 13px; height: 13px; stroke-width: 3; }
 @media (max-width: 420px) { .upvote span { display: none; } }
 
+/* Green tick next to verified organisers and companies */
+.verified { display: inline-flex; vertical-align: -0.12em; margin-left: 0.3em; }
+.verified svg { width: 1em; height: 1em; min-width: 16px; min-height: 16px; }
+.verified circle { fill: var(--green); }
+.dark .verified circle { fill: #22c55e; }
+.verified path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
 /* Map tile on each event card */
 .card-map { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--line); background: var(--line); filter: grayscale(1) contrast(1.05); transition: filter .25s; }
 .card:hover .card-map, .card-map:focus { filter: none; }

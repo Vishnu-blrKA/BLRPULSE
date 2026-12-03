@@ -9,6 +9,7 @@ import { Header, Hero, Why, Browse } from "./components/Top";
 import { Events, Internships, Talks, Wellness } from "./components/Sections";
 import { SubmitForm, Footer, Badge } from "./components/Bottom";
 import { useUpvotes, organiserTotals, UpvoteContext } from "./lib/upvotes";
+import { useVerified, VerifiedContext } from "./lib/verified";
 
 export default function App() {
   const { t } = useLang();
@@ -17,6 +18,7 @@ export default function App() {
   const set = (patch) => setS((p) => ({ ...p, ...patch }));
   const lists = useMemo(() => filterAll(data, s), [data, s]);
   const votes = useUpvotes();
+  const verified = useVerified();
   const upvotes = useMemo(() => ({ ...votes, byOrganiser: organiserTotals(data, votes.totals) }), [votes, data]);
 
   // Listings arrive after the page opens, so jump to a #section link once they're in.
@@ -95,6 +97,7 @@ export default function App() {
 
   return (
     <UpvoteContext.Provider value={upvotes}>
+    <VerifiedContext.Provider value={verified}>
       <Header />
       <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} onPick={onPick} results={results} popular={derived.popular} stats={derived.stats} />
       <Why />
@@ -108,6 +111,7 @@ export default function App() {
       <SubmitForm />
       <Footer />
       <Badge />
+    </VerifiedContext.Provider>
     </UpvoteContext.Provider>
   );
 }

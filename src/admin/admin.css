@@ -29,3 +29,10 @@ body:has(.adm) { background: #f4f2ee; }
 .adm-kind { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: #eee; }
 .adm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-code { font-family: ui-monospace, Menlo, monospace; font-size: 28px !important; letter-spacing: .35em; text-align: center; }
+.adm-orgs { display: grid; gap: 6px; }
+.adm-org { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px; }
+.adm-org.on { border-color: #15803d; background: #f0fdf4; }
+.adm-org > span { display: grid; min-width: 0; }
+.adm-org b { overflow-wrap: anywhere; }
+.adm-tick { color: #15803d; font-weight: 800; }
+.adm-bar nav { flex-wrap: wrap; }
