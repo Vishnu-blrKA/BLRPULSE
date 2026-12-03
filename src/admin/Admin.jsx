@@ -1,4 +1,4 @@
-// /admin: sign in with a 6-digit email code (or the link in the same email), then approve or reject submissions.
+// /admin: sign in with a username (or email) and password, or with a 6-digit email code; then manage listings.
 // Only people listed in the `admins` table can see pending rows or change anything;
 // the database enforces that (row level security), not this page.
 import { useEffect, useState } from "react";
@@ -7,14 +7,48 @@ import { organiserKey } from "../lib/upvotes";
 import ListingForm, { KINDS, blank, prepare, problems } from "./ListingForm";
 import Overview from "./Overview";
 import Admins from "./Admins";
+import { toLogin, displayName } from "./names";
 import "./admin.css";
 
 const TABS = [["overview", "Overview"], ["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"], ["organisers", "Organisers"], ["admins", "Admins"]];
 const LISTING_TABS = ["pending", "published", "closed", "rejected"];
 const title = (r) => r.data.name || r.data.role || "(untitled)";
 
-// Two steps: email → a 6-digit code arrives (the email also has a sign-in link) → enter the code.
 function SignIn() {
+  const [mode, setMode] = useState("password");
+  return mode === "password"
+    ? <PasswordSignIn onCode={() => setMode("code")} />
+    : <CodeSignIn onPassword={() => setMode("password")} />;
+}
+
+function PasswordSignIn({ onCode }) {
+  const [id, setId] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true); setMsg("");
+    const { error } = await supabase.auth.signInWithPassword({ email: toLogin(id), password });
+    setBusy(false);
+    if (error) setMsg(/invalid/i.test(error.message) ? "Wrong username or password." : error.message);
+  }
+  return (
+    <form className="adm-card" onSubmit={submit}>
+      <h2>Sign in</h2>
+      <label className="adm-f"><span>Username or email</span>
+        <input required value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck="false" /></label>
+      <label className="adm-f"><span>Password</span>
+        <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+      <button className="adm-btn" type="submit" disabled={busy}>Sign in</button>
+      {msg && <p className="adm-err">{msg}</p>}
+      <p className="adm-msg">No password yet, or forgot it? <button type="button" className="adm-link" onClick={onCode}>Sign in with an email code</button></p>
+    </form>
+  );
+}
+
+// Two steps: email → a 6-digit code arrives (the email also has a sign-in link) → enter the code.
+function CodeSignIn({ onPassword }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -54,6 +88,7 @@ function SignIn() {
       <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
       <button className="adm-btn" type="submit" disabled={busy}>Email me a code</button>
       {msg && <p className="adm-msg">{msg}</p>}
+      <p className="adm-msg"><button type="button" className="adm-link" onClick={onPassword}>Sign in with a password instead</button></p>
     </form>
   );
 
@@ -264,7 +299,7 @@ function Dashboard({ session }) {
         <nav>{TABS.map(([v, l]) => <button key={v} aria-pressed={tab === v} onClick={() => go(v, "")}>{l}</button>)}</nav>
         {(LISTING_TABS.includes(tab) || tab === "organisers") && <input type="search" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />}
         <button className="adm-btn" onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ Add listing"}</button>
-        <span>{session.user.email} · <button className="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button></span>
+        <span>{displayName(session.user.email)} · <button className="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button></span>
       </div>
       {adding && <NewListing onCancel={() => setAdding(false)} onDone={(status) => { setAdding(false); go(status); setTick((n) => n + 1); }} />}
       {tab === "overview" ? <Overview go={go} />
