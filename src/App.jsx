@@ -4,7 +4,7 @@ import "./styles.css";
 import { useListings, upcomingOf } from "./lib/listings";
 import { internOpen } from "./lib/dates";
 import { uniq, goTo, BRANCHES } from "./lib/ui";
-import { INITIAL, filterAll, searchTarget } from "./lib/filters";
+import { INITIAL, filterAll, searchTarget, suggestions } from "./lib/filters";
 import { Header, Hero, Why, Browse } from "./components/Top";
 import { Events, Internships, Talks, Wellness } from "./components/Sections";
 import { SubmitForm, Footer, Badge } from "./components/Bottom";
@@ -38,9 +38,9 @@ export default function App() {
     const tally = {};
     upcoming.forEach((e) => (e.tags || []).forEach((t) => (tally[t] = (tally[t] || 0) + 1)));
     openInterns.forEach((i) => (i.skills || []).forEach((t) => (tally[t] = (tally[t] || 0) + 1)));
-    const popular = ["internship", ...Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([t]) => t)]
+    const popular = ["this weekend", "free", "internship", ...Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([t]) => t)]
       .filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i)
-      .slice(0, 6);
+      .slice(0, 7);
 
     const stats = [
       [upcoming.filter((e) => e.type === "Hackathon").length, "stats.hackathons"],
@@ -59,7 +59,26 @@ export default function App() {
   }, [data]);
 
   // Scroll to the first section with results for a search (computed with the new query).
-  const jumpFor = (q) => goTo(searchTarget(filterAll(data, { ...s, q }), q));
+  const jumpFor = (q) => goTo(searchTarget(filterAll(data, { ...s, q })));
+
+  // What the search box shows under itself: suggestions, counts, and what it understood.
+  const results = useMemo(() => ({
+    suggestions: suggestions(lists, s.q),
+    counts: { events: lists.events.length, internships: lists.internships.length, talks: lists.talks.length, wellness: lists.wellness.length },
+    labels: lists.query.labels,
+    fixed: lists.fixed,
+  }), [lists, s.q]);
+
+  // Picking a suggestion scrolls to its card and highlights it for a moment.
+  function onPick(r) {
+    const el = document.getElementById(`l-${r.item.id}`);
+    if (!el) return jumpFor(s.q);
+    el.scrollIntoView({ block: "center" });
+    el.classList.remove("flash");
+    void el.offsetWidth; // restart the highlight animation
+    el.classList.add("flash");
+    el.querySelector("a.btn")?.focus({ preventScroll: true });
+  }
 
   function onTile(c) {
     if (c === "Internship") return goTo("internships");
@@ -74,7 +93,7 @@ export default function App() {
   return (
     <>
       <Header />
-      <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} popular={derived.popular} stats={derived.stats} />
+      <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} onPick={onPick} results={results} popular={derived.popular} stats={derived.stats} />
       <Why />
       <Browse counts={derived.counts} fieldCounts={derived.fieldCounts} state={s} onTile={onTile}
         onField={(b) => { set({ branch: s.branch === b ? "" : b }); goTo("events"); }} />

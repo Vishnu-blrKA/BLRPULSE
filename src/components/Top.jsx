@@ -23,19 +23,101 @@ export function Header() {
   );
 }
 
-export function Hero({ q, onSearch, onSubmitSearch, popular, stats }) {
+// Search box with live suggestions (a combobox: ↑/↓ to move, Enter to open, Esc to close).
+function SearchBox({ q, onSearch, onSubmitSearch, onPick, results }) {
+  const { t, tv, fmt } = useLang();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const input = useRef(null);
+  const sugg = results.suggestions;
+  const showList = open && q.trim().length > 0;
+
+  // Press "/" anywhere on the page to jump to the search box.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || /^(input|textarea|select)$/i.test(e.target.tagName) || e.target.isContentEditable) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => setActive(-1), [q]);
+
+  const pick = (r) => { setOpen(false); onPick(r); };
+  function onKeyDown(e) {
+    if (e.key === "ArrowDown" && sugg.length) { e.preventDefault(); setOpen(true); setActive((a) => (a + 1) % sugg.length); }
+    else if (e.key === "ArrowUp" && sugg.length) { e.preventDefault(); setActive((a) => (a <= 0 ? sugg.length - 1 : a - 1)); }
+    else if (e.key === "Escape") { if (showList) { e.preventDefault(); setOpen(false); } else if (q) onSearch(""); }
+    else if (e.key === "Enter" && showList && active >= 0) { e.preventDefault(); pick(sugg[active]); }
+  }
+
+  const c = results.counts;
+  const parts = [
+    c.events && t(c.events === 1 ? "sum.event" : "sum.events", { n: c.events }),
+    c.internships && t(c.internships === 1 ? "sum.intern" : "sum.interns", { n: c.internships }),
+    c.talks && t("sum.talks", { n: c.talks }),
+    c.wellness && t("sum.well", { n: c.wellness }),
+  ].filter(Boolean);
+  const kindLabel = (r) => (r.kind === "internship" ? t("kind.internship") : r.kind === "talk" ? "TEDx" : tv("type", r.item.type));
+  const metaOf = (r) => r.kind === "internship"
+    ? [r.item.company, r.item.applyDeadline && t("sugg.by", { date: fmt(r.item.applyDeadline) })].filter(Boolean).join(" · ")
+    : [fmt(r.item.startDate), r.item.area].filter(Boolean).join(" · ");
+
+  return (
+    <div className="search-wrap">
+      <form className="search-box" role="search" onSubmit={(e) => { e.preventDefault(); setOpen(false); onSubmitSearch(); }}>
+        <Icon name="search" />
+        <label htmlFor="search" className="sr-only">{t("search.label")}</label>
+        <input ref={input} type="search" id="search" placeholder={t("search.ph")} autoComplete="off" value={q}
+          role="combobox" aria-autocomplete="list" aria-expanded={showList} aria-controls="search-list"
+          aria-activedescendant={showList && active >= 0 ? `sugg-${active}` : undefined}
+          onChange={(e) => { onSearch(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} onKeyDown={onKeyDown} />
+        {q && <button type="button" className="search-clear" aria-label={t("search.clear")} onClick={() => { onSearch(""); input.current?.focus(); }}><Icon name="x" /></button>}
+        <kbd className="search-kbd" aria-hidden="true">/</kbd>
+        <button className="search-go" type="submit">{t("search.go")}</button>
+      </form>
+
+      {showList && (
+        <div className="search-panel">
+          {(results.labels.length > 0 || results.fixed.length > 0) && (
+            <p className="search-understood">
+              {results.labels.length > 0 && <>{t("search.understood")} {results.labels.map((l) => <span className="tag" key={l}>{t(`lbl.${l}`) === `lbl.${l}` ? l : t(`lbl.${l}`)}</span>)}</>}
+              {results.fixed.map(([from, to]) => <span key={from} className="search-fixed">{t("search.fixed", { from, to })}</span>)}
+            </p>
+          )}
+          {sugg.length > 0 ? (
+            <ul className="search-list" id="search-list" role="listbox" aria-label={t("search.label")}>
+              {sugg.map((r, i) => (
+                <li key={r.item.id || i} id={`sugg-${i}`} role="option" aria-selected={i === active}
+                  className={i === active ? "active" : ""} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => pick(r)}>
+                  <span className="sugg-kind"><Tedx>{kindLabel(r)}</Tedx></span>
+                  <span className="sugg-main"><b><Tedx>{r.item.name || r.item.role}</Tedx></b><span>{metaOf(r)}</span></span>
+                  <Icon name="arrow" />
+                </li>
+              ))}
+            </ul>
+          ) : <p className="search-none">{t("search.none")}</p>}
+          {parts.length > 0 && (
+            <button type="button" className="search-all" onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); onSubmitSearch(); }}>
+              <span>{parts.join(" · ")}</span><span>{t("search.seeAll")} <Icon name="down" /></span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Hero({ q, onSearch, onSubmitSearch, onPick, results, popular, stats }) {
   const { t } = useLang();
   return (
     <section className="hero light">
       <div className="wrap hero-inner">
         <Html as="p" className="kicker" k="hero.kicker" />
         <Html as="h1" k="hero.h1" />
-        <form className="search-box" role="search" onSubmit={(e) => { e.preventDefault(); onSubmitSearch(); }}>
-          <Icon name="search" />
-          <label htmlFor="search" className="sr-only">{t("search.label")}</label>
-          <input type="search" id="search" placeholder={t("search.ph")} autoComplete="off" value={q} onChange={(e) => onSearch(e.target.value)} />
-          <button className="search-go" type="submit">{t("search.go")}</button>
-        </form>
+        <SearchBox q={q} onSearch={onSearch} onSubmitSearch={onSubmitSearch} onPick={onPick} results={results} />
         <div className="popular">
           <span>{t("popular")}</span>
           {popular.map((p) => <button key={p} className="chip" type="button" onClick={() => { onSearch(p); onSubmitSearch(p); }}>{p}</button>)}

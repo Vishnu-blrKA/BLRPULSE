@@ -45,7 +45,7 @@ export function EventCard({ e }) {
   const past = isPast(e);
   const cost = e.free === true ? t("card.freeEntry") : e.price || (e.free === false ? t("card.paid") : t("card.costOfficial"));
   return (
-    <article className="card" data-type={e.type}>
+    <article className="card" id={`l-${e.id}`} data-type={e.type}>
       <div className="card-top">
         <div className="pills">
           <span className="type-pill"><Icon name={e.type} /><span><Tedx>{tv("type", e.type)}</Tedx></span></span>
@@ -97,7 +97,7 @@ export function InternCard({ i }) {
   const initials = i.company.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const slug = String(i.mode).toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return (
-    <article className="card intern" data-type="Internship">
+    <article className="card intern" id={`l-${i.id}`} data-type="Internship">
       <div className="card-top">
         <div className="company">
           <span className="avatar" aria-hidden="true">{initials}</span>

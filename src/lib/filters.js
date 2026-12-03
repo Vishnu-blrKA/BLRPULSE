@@ -1,6 +1,6 @@
-// Filtering for the four sections, ported from the old app.js.
+// Filtering for the four sections. The search box is understood by lib/search.js.
 import { parse, isPast, isOpen, internOpen } from "./dates";
-import { matches } from "./ui";
+import { parseQuery, matchesQuery, textOf, correctTypos } from "./search";
 
 export const INITIAL = {
   q: "", type: "", branch: "", area: "", cost: "", when: "upcoming",
@@ -8,11 +8,30 @@ export const INITIAL = {
   wwhen: "upcoming", wtype: "", twhen: "upcoming",
 };
 
-// "internship" as a search term targets the internships section, not the others.
-const stripIntern = (q) => (q === "internship" || q === "internships" ? "" : q);
+// The search text of every listing, worked out once per data load.
+const textCache = new WeakMap();
+function textsFor(data) {
+  if (!textCache.has(data)) {
+    const m = new Map();
+    for (const e of data.events) m.set(e, textOf(e, "event"));
+    for (const i of data.internships) m.set(i, textOf(i, "internship"));
+    for (const e of data.wellness) m.set(e, textOf(e, "wellness"));
+    for (const e of data.talks) m.set(e, textOf(e, "talk"));
+    textCache.set(data, m);
+  }
+  return textCache.get(data);
+}
+
+// What the search box means, with typos fixed against words that appear in the listings.
+export function understand(data, raw) {
+  const texts = textsFor(data);
+  const { q, fixed } = correctTypos(parseQuery(raw), [...texts.values()]);
+  return { q, fixed, texts };
+}
 
 export function filterAll(data, s) {
-  const q = s.q.trim().toLowerCase();
+  const { q, fixed, texts } = understand(data, s.q);
+  const hit = (item, kind) => matchesQuery(item, kind, q, texts.get(item));
 
   let events = data.events.filter((e) => {
     if (s.when === "upcoming" && isPast(e)) return false;
@@ -23,7 +42,7 @@ export function filterAll(data, s) {
     if (s.area && e.area !== s.area) return false;
     if (s.cost === "free" && !e.free) return false;
     if (s.cost === "paid" && e.free !== false) return false;
-    return matches(stripIntern(q), [e.name, e.organiser, e.company, e.description, e.venue, e.area, e.type, ...(e.branches || []), ...(e.tags || [])]);
+    return hit(e, "event");
   });
   if (s.when === "past") events = events.reverse();
   if (s.when === "open") events = [...events].sort((a, b) => parse(a.applyDeadline || a.startDate) - parse(b.applyDeadline || b.startDate));
@@ -34,33 +53,51 @@ export function filterAll(data, s) {
     if (s.field && i.field !== s.field) return false;
     if (s.mode && i.mode !== s.mode) return false;
     if (s.pay === "paid" && !i.paid) return false;
-    return matches(stripIntern(q), [i.role, i.company, i.field, i.mode, i.area, i.description, i.eligibility, ...(i.skills || [])]);
+    return hit(i, "internship");
   });
 
   let wellness = data.wellness.filter((e) => {
     if (s.wwhen === "upcoming" && isPast(e)) return false;
     if (s.wwhen === "past" && !isPast(e)) return false;
     if (s.wtype && e.type !== s.wtype) return false;
-    return matches(q, ["wellness", e.name, e.organiser, e.description, e.venue, e.area, e.type, e.distances, ...(e.tags || [])]);
+    return hit(e, "wellness");
   });
   if (s.wwhen === "past") wellness = wellness.reverse();
 
   let talks = data.talks.filter((e) => {
     if (s.twhen === "upcoming" && isPast(e)) return false;
     if (s.twhen === "past" && !isPast(e)) return false;
-    return matches(q, ["tedx", "talks", e.name, e.organiser, e.description, e.venue, e.area, ...(e.tags || [])]);
+    return hit(e, "talk");
   });
   if (s.twhen === "past") talks = talks.reverse();
 
-  return { events, internships, wellness, talks };
+  return { events, internships, wellness, talks, query: q, fixed };
 }
 
 // Which section a search should scroll to: the first one with results, in page order.
-export function searchTarget(lists, q) {
-  if (q.trim().toLowerCase().startsWith("intern")) return "internships";
+export function searchTarget(lists) {
+  if (lists.query?.kinds.size === 1) return { internship: "internships", talk: "talks", wellness: "wellness", event: "events" }[[...lists.query.kinds][0]];
   if (lists.events.length) return "events";
   if (lists.internships.length) return "internships";
   if (lists.talks.length) return "talks";
   if (lists.wellness.length) return "wellness";
   return "events";
+}
+
+// Up to `n` listings for the suggestions under the search box: name matches first, then soonest.
+export function suggestions(lists, raw, n = 6) {
+  const words = lists.query?.words || [];
+  if (!String(raw).trim()) return [];
+  const all = [
+    ...lists.events.map((x) => ({ item: x, kind: "event" })),
+    ...lists.internships.map((x) => ({ item: x, kind: "internship" })),
+    ...lists.talks.map((x) => ({ item: x, kind: "talk" })),
+    ...lists.wellness.map((x) => ({ item: x, kind: "wellness" })),
+  ];
+  const nameOf = (r) => (r.item.name || `${r.item.role} ${r.item.company}`).toLowerCase();
+  const when = (r) => r.item.startDate || r.item.applyDeadline || "9999";
+  return all
+    .map((r) => ({ ...r, score: words.filter((w) => nameOf(r).includes(w)).length }))
+    .sort((a, b) => b.score - a.score || when(a).localeCompare(when(b)))
+    .slice(0, n);
 }
