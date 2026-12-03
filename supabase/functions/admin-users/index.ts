@@ -1,4 +1,4 @@
-// Supabase Edge Function "admin-users": lets an admin create username/password admin
+// Supabase Edge Function "admin-users": lets the site owner create username/password admin
 // accounts and reset their passwords. Runs on Supabase's servers, where the secret
 // service-role key is available; it never reaches the website.
 //
@@ -22,10 +22,10 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  // Only signed-in admins may use this.
+  // Only the site owner may use this (see supabase/owner.sql).
   const asCaller = createClient(url, anon, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
-  const { data: isAdmin, error: adminErr } = await asCaller.rpc("is_admin");
-  if (adminErr || !isAdmin) return json({ error: "Admins only." }, 403);
+  const { data: isOwner, error: ownerErr } = await asCaller.rpc("is_owner");
+  if (ownerErr || !isOwner) return json({ error: "Only the site owner can do this." }, 403);
 
   let body: { action?: string; username?: string; password?: string };
   try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400); }

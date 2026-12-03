@@ -51,7 +51,7 @@ function MyAccount({ me }) {
   );
 }
 
-export default function Admins({ me }) {
+export default function Admins({ me, owner }) {
   const [rows, setRows] = useState(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState(() => tempPassword());
@@ -63,8 +63,9 @@ export default function Admins({ me }) {
   const last = useLastSignIns();
 
   useEffect(() => {
+    if (!owner) return;
     supabase.rpc("list_admins").then(({ data, error }) => (error ? setErr(error.message) : setRows(data)));
-  }, [tick]);
+  }, [tick, owner]);
   const done = (text) => { setMsg(text); setTick((n) => n + 1); };
 
   async function createUser(e) {
@@ -105,13 +106,21 @@ export default function Admins({ me }) {
     if (error) setErr(error.message); else done(`Removed ${displayName(target)}.`);
   }
 
+  // Only the site owner manages admins (enforced in the database and the admin-users function too).
+  if (!owner) return (
+    <div className="adm-over">
+      <MyAccount me={me} />
+      <p className="adm-panel adm-meta">Adding or removing admins, resetting passwords and the sign-in history are managed by the site owner.</p>
+    </div>
+  );
+
   return (
     <div className="adm-over">
       <MyAccount me={me} />
 
       <form className="adm-panel adm-addadmin" onSubmit={createUser}>
         <h2>Add an admin with a username</h2>
-        <p>Best for friends: no email needed. Pick a username, then give them the username and password yourself (in person or on a call). Admins can approve, edit, publish and delete listings, verify organisers and manage other admins, so only add people you trust.</p>
+        <p>Best for friends: no email needed. Pick a username, then give them the username and password yourself (in person or on a call). Admins can approve, edit, publish and delete listings and verify organisers. Only you, the owner, can add or remove admins and see the sign-in history.</p>
         <div>
           <input required placeholder="username, e.g. rahul" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))} autoCapitalize="none" spellCheck="false" />
           <input required value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Temporary password" />
@@ -137,12 +146,12 @@ export default function Admins({ me }) {
         {!rows ? <p>Loading…</p> : (
           <ul className="adm-orgs">
             {rows.map((r) => (
-              <li key={r.email} className={`adm-org${r.status === "admin" ? " on" : ""}`}>
+              <li key={r.email} className={`adm-org${r.status !== "invited" ? " on" : ""}`}>
                 <span><b>{displayName(r.email)}</b>
-                  <span className="adm-meta">{r.status === "admin" ? (isUsername(r.email) ? "Admin · username" : "Admin · email") : "Invited, hasn't signed in yet"}{r.email === me ? " · you" : ""}{r.status === "admin" ? ` · ${last[r.email] ? `last signed in ${ago(last[r.email])}` : "no sign-ins recorded yet"}` : ""}</span></span>
+                  <span className="adm-meta">{r.status === "owner" ? "Owner" : r.status === "admin" ? (isUsername(r.email) ? "Admin · username" : "Admin · email") : "Invited, hasn't signed in yet"}{r.email === me ? " · you" : ""}{r.status !== "invited" ? ` · ${last[r.email] ? `last signed in ${ago(last[r.email])}` : "no sign-ins recorded yet"}` : ""}</span></span>
                 <span className="adm-actions">
                   {r.status === "admin" && isUsername(r.email) && r.email !== me && <button className="adm-btn ghost" onClick={() => resetPassword(r.email)}>Reset password</button>}
-                  {r.email !== me && <button className="adm-btn ghost" onClick={() => remove(r.email)}>{r.status === "admin" ? "Remove" : "Cancel invite"}</button>}
+                  {r.email !== me && r.status !== "owner" && <button className="adm-btn ghost" onClick={() => remove(r.email)}>{r.status === "admin" ? "Remove" : "Cancel invite"}</button>}
                 </span>
               </li>
             ))}

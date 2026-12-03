@@ -259,6 +259,7 @@ function Organisers({ q }) {
 
 function Dashboard({ session }) {
   const [isAdmin, setIsAdmin] = useState(null);
+  const [isOwner, setIsOwner] = useState(false);
   const [tab, setTab] = useState("overview");
   const [adding, setAdding] = useState(false);
   const go = (t, filter = "") => { setTab(t); setQ(filter); window.scrollTo(0, 0); };
@@ -268,6 +269,7 @@ function Dashboard({ session }) {
 
   useEffect(() => {
     supabase.rpc("is_admin").then(({ data }) => setIsAdmin(!!data));
+    supabase.rpc("is_owner").then(({ data }) => setIsOwner(!!data));
   }, [session.user.id]);
 
   useEffect(() => {
@@ -303,7 +305,7 @@ function Dashboard({ session }) {
       </div>
       {adding && <NewListing onCancel={() => setAdding(false)} onDone={(status) => { setAdding(false); go(status); setTick((n) => n + 1); }} />}
       {tab === "overview" ? <Overview go={go} />
-        : tab === "admins" ? <Admins me={session.user.email} />
+        : tab === "admins" ? <Admins me={session.user.email} owner={isOwner} />
         : tab === "organisers" ? <Organisers q={q} /> : <>
       <p className="adm-count">
         {shown.length} {tab}
