@@ -4,9 +4,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { organiserKey } from "../lib/upvotes";
+import ListingForm, { KINDS, blank, prepare, problems } from "./ListingForm";
+import Overview from "./Overview";
+import Admins from "./Admins";
 import "./admin.css";
 
-const TABS = [["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"], ["organisers", "Organisers"]];
+const TABS = [["overview", "Overview"], ["pending", "Pending"], ["published", "Published"], ["closed", "Closed"], ["rejected", "Rejected"], ["organisers", "Organisers"], ["admins", "Admins"]];
+const LISTING_TABS = ["pending", "published", "closed", "rejected"];
 const title = (r) => r.data.name || r.data.role || "(untitled)";
 
 // Two steps: email → a 6-digit code arrives (the email also has a sign-in link) → enter the code.
@@ -21,8 +25,10 @@ function SignIn() {
     e?.preventDefault();
     setBusy(true);
     setMsg("Sending…");
+    // Only people invited from the Admins tab may create an account here.
+    const { data: invited } = await supabase.rpc("is_invited_admin", { check_email: email.trim() });
     const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: false },
+      email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: !!invited },
     });
     setBusy(false);
     if (error) { setMsg(`Couldn't send the code: ${error.message}`); return; }
@@ -68,17 +74,21 @@ function SignIn() {
 }
 
 function Row({ r, onChanged }) {
-  const [text, setText] = useState(() => JSON.stringify(r.data, null, 2));
+  const [data, setData] = useState(r.data);
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const dirty = JSON.stringify(data) !== JSON.stringify(r.data);
 
   async function update(patch) {
     setErr("");
-    let data;
-    try { data = JSON.parse(text); } catch (e) { setErr("The JSON isn't valid: " + e.message); return; }
+    const d = prepare(r.kind, data);
+    // Anything going live (or already live) must be complete; rejecting or closing is always allowed.
+    const goingLive = patch.status === "published" || (r.status === "published" && !patch.status);
+    const p = goingLive ? problems(r.kind, d) : [];
+    if (p.length) { setErr(p.join(" ")); setOpen(true); return; }
     setBusy(true);
-    const { error } = await supabase.from("listings").update({ data, ...patch }).eq("id", r.id);
+    const { error } = await supabase.from("listings").update({ data: d, ...patch }).eq("id", r.id);
     setBusy(false);
     if (error) setErr(error.message); else onChanged();
   }
@@ -93,22 +103,60 @@ function Row({ r, onChanged }) {
     <article className="adm-row">
       <header>
         <span className={`adm-kind k-${r.kind}`}>{r.kind}</span>
-        <b>{title(r)}</b>
-        <span className="adm-meta">{r.data.organiser || r.data.company} · {r.data.startDate || r.data.applyDeadline || "no date"} · {r.source} · added {new Date(r.submitted_at).toLocaleDateString()}</span>
+        <b>{title({ data })}</b>
+        <span className="adm-meta">{data.organiser || data.company} · {data.startDate || data.applyDeadline || "no date"} · {r.source} · added {new Date(r.submitted_at).toLocaleDateString()}</span>
       </header>
       {link && <a href={link} target="_blank" rel="noopener noreferrer">{link}</a>}
-      <p>{r.data.description}</p>
-      <button type="button" className="adm-link" onClick={() => setOpen(!open)}>{open ? "Hide details" : "Edit details"}</button>
-      {open && <textarea spellCheck="false" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(24, text.split("\n").length + 1)} />}
+      {!open && <p>{data.description}</p>}
+      <button type="button" className="adm-link" onClick={() => setOpen(!open)}>{open ? "Close the form" : "Edit details"}</button>
+      {open && <ListingForm kind={r.kind} data={data} onChange={setData} />}
       <div className="adm-actions">
-        {r.status !== "published" && <button className="adm-btn" disabled={busy} onClick={() => update({ status: "published" })}>Approve &amp; publish</button>}
-        {r.status === "published" && <button className="adm-btn" disabled={busy} onClick={() => update({})}>Save changes</button>}
+        {r.status !== "published" && <button className="adm-btn" disabled={busy} onClick={() => update({ status: "published" })}>{r.status === "pending" ? "Approve & publish" : "Publish again"}</button>}
+        {(r.status === "published" || dirty) && <button className={`adm-btn${r.status === "published" ? "" : " ghost"}`} disabled={busy || !dirty} onClick={() => update({})}>Save changes</button>}
+        {dirty && <button className="adm-btn ghost" disabled={busy} onClick={() => setData(r.data)}>Undo changes</button>}
         {r.status === "published" && <button className="adm-btn ghost" disabled={busy} onClick={() => update({ status: "closed" })}>Unpublish</button>}
         {r.status === "pending" && <button className="adm-btn ghost" disabled={busy} onClick={() => update({ status: "rejected" })}>Reject</button>}
         {r.status !== "pending" && r.status !== "published" && <button className="adm-btn ghost" onClick={remove}>Delete</button>}
       </div>
       {err && <p className="adm-err">{err}</p>}
     </article>
+  );
+}
+
+// "Add listing": pick a kind, fill the form, publish straight away or keep it pending.
+function NewListing({ onDone, onCancel }) {
+  const [kind, setKind] = useState("event");
+  const [data, setData] = useState(() => blank("event"));
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(status) {
+    setErr("");
+    const d = prepare(kind, data);
+    const p = problems(kind, d);
+    if (p.length) { setErr(p.join(" ")); return; }
+    setBusy(true);
+    const { error } = await supabase.from("listings").insert({ kind, status, source: "admin", data: d });
+    setBusy(false);
+    if (error) setErr(error.message); else onDone(status);
+  }
+
+  return (
+    <section className="adm-row adm-new">
+      <header><b>Add a listing</b></header>
+      <div className="adm-kinds" role="group" aria-label="Kind of listing">
+        {KINDS.map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setData(blank(k)); setErr(""); }}>{l}</button>
+        ))}
+      </div>
+      <ListingForm key={kind} kind={kind} data={data} onChange={setData} />
+      <div className="adm-actions">
+        <button className="adm-btn" disabled={busy} onClick={() => save("published")}>Publish now</button>
+        <button className="adm-btn ghost" disabled={busy} onClick={() => save("pending")}>Save as pending</button>
+        <button className="adm-btn ghost" disabled={busy} onClick={onCancel}>Cancel</button>
+      </div>
+      {err && <p className="adm-err">{err}</p>}
+    </section>
   );
 }
 
@@ -176,7 +224,9 @@ function Organisers({ q }) {
 
 function Dashboard({ session }) {
   const [isAdmin, setIsAdmin] = useState(null);
-  const [tab, setTab] = useState("pending");
+  const [tab, setTab] = useState("overview");
+  const [adding, setAdding] = useState(false);
+  const go = (t, filter = "") => { setTab(t); setQ(filter); window.scrollTo(0, 0); };
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
@@ -186,7 +236,7 @@ function Dashboard({ session }) {
   }, [session.user.id]);
 
   useEffect(() => {
-    if (!isAdmin || tab === "organisers") return;
+    if (!isAdmin || !LISTING_TABS.includes(tab)) return;
     supabase.from("listings").select("*").eq("status", tab).order("submitted_at", { ascending: false })
       .then(({ data }) => setRows(data || []));
   }, [isAdmin, tab, tick]);
@@ -211,11 +261,15 @@ function Dashboard({ session }) {
   return (
     <>
       <div className="adm-bar">
-        <nav>{TABS.map(([v, l]) => <button key={v} aria-pressed={tab === v} onClick={() => setTab(v)}>{l}</button>)}</nav>
-        <input type="search" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <nav>{TABS.map(([v, l]) => <button key={v} aria-pressed={tab === v} onClick={() => go(v, "")}>{l}</button>)}</nav>
+        {(LISTING_TABS.includes(tab) || tab === "organisers") && <input type="search" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />}
+        <button className="adm-btn" onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ Add listing"}</button>
         <span>{session.user.email} · <button className="adm-link" onClick={() => supabase.auth.signOut()}>Sign out</button></span>
       </div>
-      {tab === "organisers" ? <Organisers q={q} /> : <>
+      {adding && <NewListing onCancel={() => setAdding(false)} onDone={(status) => { setAdding(false); go(status); setTick((n) => n + 1); }} />}
+      {tab === "overview" ? <Overview go={go} />
+        : tab === "admins" ? <Admins me={session.user.email} />
+        : tab === "organisers" ? <Organisers q={q} /> : <>
       <p className="adm-count">
         {shown.length} {tab}
         {tab === "pending" && shown.length > 1 && <> · <button className="adm-link" onClick={approveAll}>Approve all {shown.length}</button></>}

@@ -17,6 +17,7 @@ A **React** site (built with Vite) on **Vercel**, with listings stored in **Supa
 | `supabase/seed.sql` | The original listings, to load once (made by `npm run seed` from `data/`) |
 | `supabase/upvotes.sql` | Upvotes on past events (organiser scores) and their rules |
 | `supabase/verified.sql` | Verified organisers (green tick), managed at /admin → Organisers |
+| `supabase/admin-tools.sql` | Admin helpers: add/remove admins from /admin → Admins, upvote numbers for the Overview |
 | `scripts/update-listings.mjs` | The nightly update (job boards, TED, link checks) |
 | `scripts/sources.json` | Which company job boards the nightly update checks |
 | `legacy-*` | The old plain-HTML site, kept for reference |
@@ -39,7 +40,7 @@ All listings live in one Supabase table, `listings`. Each row has a `kind` (even
 ### 1. Supabase
 1. Open your project → **SQL Editor** → paste all of `supabase/schema.sql` → **Run**.
 2. New query → paste all of `supabase/seed.sql` → **Run**. This loads the current listings.
-   Then the same for `supabase/upvotes.sql` (upvotes) and `supabase/verified.sql` (green ticks), and turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins**, so visitors can upvote without an account.
+   Then the same for `supabase/upvotes.sql` (upvotes) `supabase/verified.sql` (green ticks) and `supabase/admin-tools.sql` (admin tools), and turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins**, so visitors can upvote without an account.
 3. **Authentication → URL Configuration**: set **Site URL** to `https://blrpulse.vercel.app` and add these **Redirect URLs**: `https://blrpulse.vercel.app/admin` and `http://localhost:5173/admin`.
 4. **Authentication → Users → Add user → Send invitation** to your own email (the admin page never creates accounts by itself).
 5. Make yourself an admin. In the SQL Editor run, with your email:

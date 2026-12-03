@@ -6,7 +6,8 @@ name: Listing update
 
 on:
   schedule:
-    - cron: "30 3,9,15,21 * * *" # 09:00, 15:00, 21:00 and 03:00 IST
+    # A few minutes past the hour: GitHub often delays or skips runs scheduled right on the hour.
+    - cron: "47 3,9,15,21 * * *" # about 09:17, 15:17, 21:17 and 03:17 IST
   workflow_dispatch: # lets you run it any time from the Actions tab
 
 permissions:
