@@ -411,6 +411,27 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 .card-actions { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
 .card-actions .btn { flex: 1; }
 
+/* Upvotes: button on past events, organiser score next to the name */
+.upvote-wrap { display: flex; flex-direction: column; gap: 4px; }
+.upvote {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; cursor: pointer;
+  background: transparent; color: var(--fg); border: 2px solid var(--fg);
+  font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; transition: background-color .2s, color .2s;
+}
+.upvote .icon { width: 18px; height: 18px; stroke-width: 3; }
+.upvote b { font-size: 1rem; }
+.upvote:hover { background: var(--fg); color: var(--bg); }
+.upvote[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.upvote:disabled { opacity: .7; cursor: progress; }
+.upvote-err { font-size: 0.72rem; color: var(--red); max-width: 140px; }
+.org-score {
+  display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 7px 1px 4px; vertical-align: 2px;
+  font-family: var(--font-sans); font-size: 0.72rem; font-weight: 800; color: var(--blue); border: 1.5px solid currentColor;
+}
+.dark .org-score { color: #8fa6ff; }
+.org-score .icon { width: 13px; height: 13px; stroke-width: 3; }
+@media (max-width: 420px) { .upvote span { display: none; } }
+
 /* Map tile on each event card */
 .card-map { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--line); background: var(--line); filter: grayscale(1) contrast(1.05); transition: filter .25s; }
 .card:hover .card-map, .card-map:focus { filter: none; }

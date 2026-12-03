@@ -176,7 +176,8 @@ export default function Admin() {
       <h1><a href="/">BLR<span>PULSE</span></a> admin</h1>
       {!supabase
         ? <p className="adm-card">Supabase isn't configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README).</p>
-        : session === undefined ? null : session ? <Dashboard session={session} /> : <SignIn />}
+        // A guest session from upvoting on the main site doesn't count as signed in here.
+        : session === undefined ? null : session && !session.user.is_anonymous ? <Dashboard session={session} /> : <SignIn />}
     </div>
   );
 }

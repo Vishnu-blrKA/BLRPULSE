@@ -1,6 +1,34 @@
 import { useLang } from "../lib/i18n";
 import { Icon, Tedx, mapsURL } from "../lib/ui";
 import { parse, ymd, endOf, isPast, isOpen, internOpen, daysUntil } from "../lib/dates";
+import { useUpvoteContext, organiserKey } from "../lib/upvotes";
+
+// "▲ 34": total upvotes across this organiser's past events.
+function OrganiserScore({ name }) {
+  const { t } = useLang();
+  const up = useUpvoteContext();
+  const n = up?.byOrganiser[organiserKey(name)];
+  if (!n) return null;
+  return <span className="org-score" title={t("up.orgTitle", { n })}><Icon name="up" />{n}<span className="sr-only"> {t("up.orgTitle", { n })}</span></span>;
+}
+
+// Upvote button for an event that has started or ended: "was it well run?".
+function UpvoteButton({ e }) {
+  const { t } = useLang();
+  const up = useUpvoteContext();
+  if (!up || !e.id || String(e.id).startsWith("dev-") || daysUntil(e.startDate) > 0) return null;
+  const on = up.mine.has(e.id);
+  const n = up.totals[e.id] || 0;
+  return (
+    <span className="upvote-wrap">
+      <button type="button" className="upvote" aria-pressed={on} disabled={up.busy.has(e.id)} onClick={() => up.toggle(e.id)}
+        title={t(on ? "up.undo" : "up.ask")} aria-label={t(on ? "up.undoAria" : "up.aria", { name: e.name, n })}>
+        <Icon name="up" /><b>{n}</b><span>{t(on ? "up.done" : "up.label")}</span>
+      </button>
+      {up.error === e.id && <span className="upvote-err" role="status">{t("up.err")}</span>}
+    </span>
+  );
+}
 
 function Deadline({ date }) {
   const { t, fmt } = useLang();
@@ -57,7 +85,7 @@ export function EventCard({ e }) {
       </div>
       {e.company && <div className="host"><Icon name="building" />{t("card.hostedBy")} <b>{e.company}</b></div>}
       <h3><Tedx>{e.name}</Tedx></h3>
-      <p className="organiser">{t("card.by", { name: e.organiser })}</p>
+      <p className="organiser">{t("card.by", { name: e.organiser })} <OrganiserScore name={e.organiser} /></p>
       <p className="desc">{e.description}</p>
       {e.branches?.length > 0 && (
         <div className="branches"><span className="sr-only">{t("card.fields")} </span>
@@ -81,6 +109,7 @@ export function EventCard({ e }) {
         {open
           ? <a className="btn" href={e.applyLink} target="_blank" rel="noopener">{t("card.apply")}<Icon name="external" /></a>
           : <span className="btn" aria-disabled="true">{past ? t("card.ended") : t("card.closed")}</span>}
+        <UpvoteButton e={e} />
         {!past && (
           <a className="btn-ghost" href={calendarURL(e)} target="_blank" rel="noopener" aria-label={t("card.calendarAria", { name: e.name })}>
             <Icon name="calendarPlus" /><span>{t("card.calendar")}</span>

@@ -8,6 +8,7 @@ import { INITIAL, filterAll, searchTarget, suggestions } from "./lib/filters";
 import { Header, Hero, Why, Browse } from "./components/Top";
 import { Events, Internships, Talks, Wellness } from "./components/Sections";
 import { SubmitForm, Footer, Badge } from "./components/Bottom";
+import { useUpvotes, organiserTotals, UpvoteContext } from "./lib/upvotes";
 
 export default function App() {
   const { t } = useLang();
@@ -15,6 +16,8 @@ export default function App() {
   const [s, setS] = useState(INITIAL);
   const set = (patch) => setS((p) => ({ ...p, ...patch }));
   const lists = useMemo(() => filterAll(data, s), [data, s]);
+  const votes = useUpvotes();
+  const upvotes = useMemo(() => ({ ...votes, byOrganiser: organiserTotals(data, votes.totals) }), [votes, data]);
 
   // Listings arrive after the page opens, so jump to a #section link once they're in.
   useEffect(() => {
@@ -91,7 +94,7 @@ export default function App() {
   }
 
   return (
-    <>
+    <UpvoteContext.Provider value={upvotes}>
       <Header />
       <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} onPick={onPick} results={results} popular={derived.popular} stats={derived.stats} />
       <Why />
@@ -105,6 +108,6 @@ export default function App() {
       <SubmitForm />
       <Footer />
       <Badge />
-    </>
+    </UpvoteContext.Provider>
   );
 }
