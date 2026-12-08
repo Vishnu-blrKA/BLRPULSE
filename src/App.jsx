@@ -8,6 +8,7 @@ import { INITIAL, filterAll, searchTarget, suggestions } from "./lib/filters";
 import { Header, Hero, Why, Browse } from "./components/Top";
 import { Events, Internships, Talks, Wellness, Trusted } from "./components/Sections";
 import { SubmitForm, Footer, Badge } from "./components/Bottom";
+import NotifyPrompt from "./components/NotifyPrompt";
 import { useUpvotes, organiserTotals, UpvoteContext, organiserKey } from "./lib/upvotes";
 import { useVerified, VerifiedContext } from "./lib/verified";
 
@@ -120,6 +121,7 @@ export default function App() {
       <SubmitForm />
       <Footer />
       <Badge />
+      <NotifyPrompt />
     </VerifiedContext.Provider>
     </UpvoteContext.Provider>
   );
