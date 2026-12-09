@@ -101,7 +101,7 @@ html[lang="kn"] h1 { font-size: clamp(2rem, 7vw, 6rem); line-height: 1.25; }
 html[lang="kn"] h2 { font-size: clamp(2rem, 5.5vw, 4.4rem); line-height: 1.25; }
 html[lang="kn"] .cta h2 { font-size: clamp(2.2rem, 6.5vw, 5.4rem); }
 html[lang="kn"] .card h3 { font-size: clamp(1.3rem, 1.9vw, 1.6rem); line-height: 1.25; }
-html[lang="kn"] .cat b { font-size: clamp(1.35rem, 2.3vw, 1.9rem); line-height: 1.25; }
+html[lang="kn"] .cat b { font-size: clamp(1rem, 10cqi, 1.9rem); line-height: 1.25; }
 html[lang="kn"] .kicker, html[lang="kn"] .quote blockquote { line-height: 1.45; }
 html[lang="kn"] .quote blockquote { font-size: clamp(1.3rem, 2.3vw, 2rem); }
 html[lang="kn"] .main-nav a, html[lang="kn"] .contact, html[lang="kn"] .tab, html[lang="kn"] .btn,
@@ -301,6 +301,7 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 .cat {
   display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 36px;
   min-height: 210px; padding: 22px; text-align: left; cursor: pointer;
+  container-type: inline-size; /* titles size to the tile, so long words like CONFERENCES never spill out */
   background: var(--c); color: var(--c-ink); border: 0;
   transition: transform .25s ease, box-shadow .25s ease;
 }
@@ -311,7 +312,8 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
 .cat[aria-pressed="true"] { transform: rotate(0deg); box-shadow: 10px 10px 0 var(--ink); }
 .cat-icon { width: 46px; height: 46px; display: grid; place-items: center; border: 2px solid currentColor; }
 .cat-icon .icon { width: 22px; height: 22px; }
-.cat b { display: block; font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.045em; line-height: 0.92; }
+.cat > span:last-child { width: 100%; }
+.cat b { display: block; font-size: clamp(1rem, 14cqi, 2.5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.045em; line-height: 0.92; }
 .cat > span:last-child > span { display: block; margin-top: 8px; font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.1; }
 
 /* Branch chips under the category tiles */
@@ -532,7 +534,6 @@ h2 { font-size: clamp(2.6rem, 7.5vw, 6rem); }
   .categories { gap: 18px 14px; }
   .categories .cat { flex-basis: calc((100% - 14px) / 2); }
   .cat { min-height: 170px; padding: 14px; gap: 20px; }
-  .cat b { font-size: 1.32rem; }
   .cat > span:last-child > span { font-size: 1.02rem; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .card { border-width: 6px; padding: 18px; }
