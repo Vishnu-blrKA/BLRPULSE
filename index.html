@@ -4,6 +4,30 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BLRPULSE — Hackathons, Tech Fests & Internships in Bangalore</title>
+  <script>
+    // Right after a deploy, a visitor can get a page that asks for files the new version
+    // has replaced (or that aren't on the server yet), and the page stays blank.
+    // When one of the site's own script or style files fails to load, reload to get the
+    // current version: up to 3 tries a minute, each waiting a little longer, so it can't loop.
+    (function () {
+      var KEY = "blrpulse-reload", busy = false;
+      function retry() {
+        if (busy) return;
+        var now = Date.now(), log = [];
+        try { log = JSON.parse(sessionStorage.getItem(KEY) || "[]").filter(function (t) { return now - t < 60000; }); } catch (e) {}
+        if (log.length >= 3) return;
+        busy = true;
+        log.push(now);
+        try { sessionStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {}
+        setTimeout(function () { location.reload(); }, 400 + log.length * 800);
+      }
+      window.addEventListener("error", function (e) {
+        var el = e.target;
+        if (el && (el.tagName === "SCRIPT" || el.tagName === "LINK") && /\/assets\/[^/]+\.(js|css)(\?|$)/.test(el.src || el.href || "")) retry();
+      }, true);
+      window.addEventListener("vite:preloadError", function (e) { e.preventDefault(); retry(); });
+    })();
+  </script>
   <meta name="description" content="Every hackathon, company tech fest, meetup, workshop and internship in Bangalore — dates, venues, deadlines and application links in one place." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
