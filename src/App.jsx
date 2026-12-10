@@ -9,6 +9,8 @@ import { Header, Hero, Why, Browse } from "./components/Top";
 import { Events, Internships, Talks, Wellness, Trusted } from "./components/Sections";
 import { SubmitForm, Footer, Badge } from "./components/Bottom";
 import NotifyPrompt from "./components/NotifyPrompt";
+import Featured from "./components/Featured";
+import { useFeatured } from "./lib/featured";
 import { useUpvotes, organiserTotals, UpvoteContext, organiserKey } from "./lib/upvotes";
 import { useVerified, VerifiedContext } from "./lib/verified";
 
@@ -20,6 +22,7 @@ export default function App() {
   const verified = useVerified();
   const lists = useMemo(() => filterAll(data, s, verified), [data, s, verified]);
   const votes = useUpvotes();
+  const featured = useFeatured();
   // Trusted picks: upcoming events, talks and wellness from verified organisers or host companies, soonest first.
   const trusted = useMemo(() => {
     if (!verified.size) return [];
@@ -107,8 +110,9 @@ export default function App() {
   return (
     <UpvoteContext.Provider value={upvotes}>
     <VerifiedContext.Provider value={verified}>
-      <Header showTrusted={trusted.length > 0} />
+      <Header showTrusted={trusted.length > 0} featured={featured} />
       <Hero q={s.q} onSearch={(q) => set({ q })} onSubmitSearch={(q = s.q) => jumpFor(q)} onPick={onPick} results={results} popular={derived.popular} stats={derived.stats} />
+      <Featured list={featured} />
       <Why />
       <Browse counts={derived.counts} fieldCounts={derived.fieldCounts} state={s} onTile={onTile}
         onField={(b) => { set({ branch: s.branch === b ? "" : b }); goTo("events"); }} />

@@ -3,16 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { useLang, Html } from "../lib/i18n";
 import { Icon, Tedx, goTo, BRANCHES } from "../lib/ui";
 
-export function Header({ showTrusted }) {
+export function Header({ showTrusted, featured = [] }) {
   const { t, lang, setLang } = useLang();
-  const nav = [["why", "nav.why"], ["browse", "nav.browse"], ...(showTrusted ? [["trusted", "nav.trusted"]] : []), ["events", "nav.events"], ["internships", "nav.internships"], ["talks", "nav.tedx"], ["wellness", "nav.wellness"]];
+  const live = featured.some((f) => f.status.phase === "live");
+  const nav = [...(featured.length ? [["featured", live ? "nav.live" : "nav.featured"]] : []), ["why", "nav.why"], ["browse", "nav.browse"], ...(showTrusted ? [["trusted", "nav.trusted"]] : []), ["events", "nav.events"], ["internships", "nav.internships"], ["talks", "nav.tedx"], ["wellness", "nav.wellness"]];
   return (
     <header className="site-header">
       <a href="#" className="logo hbox" aria-label={t("logo.aria")}>
         <span className="wordmark" aria-hidden="true"><span className="wm-blr">BLR</span><span className="wm-pulse">PULSE</span></span>
       </a>
       <nav className="main-nav hbox" aria-label={t("nav.aria")}>
-        {nav.map(([id, k]) => <a key={id} href={`#${id}`}>{t(k)}</a>)}
+        {nav.map(([id, k]) => <a key={id} href={`#${id}`} className={k === "nav.live" ? "nav-live" : undefined}>{k === "nav.live" && <span className="live-dot" aria-hidden="true" />}{t(k)}</a>)}
       </nav>
       <div className="header-right">
         <button type="button" className="hbox lang-toggle" lang={lang === "kn" ? "en" : "kn"} aria-label={t("lang.aria")}

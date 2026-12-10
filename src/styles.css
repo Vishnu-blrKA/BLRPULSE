@@ -607,3 +607,79 @@ html[data-mode="dark"] .light .card[data-type="Internship"] { --c: #4d6bff; }
 .notify.light { background: #fff; }
 .notify .btn { background: var(--blue); color: #fff; }
 .notify .btn:hover { background: var(--ink); }
+
+/* Featured by BLRPULSE: one hand-picked event, in SolveCon dark and orange */
+.featured { --bg: #17171c; --fg: #fff; --line: rgba(255, 255, 255, 0.22); --muted: rgba(255, 255, 255, 0.72); --orange: #ff6b2c; background: var(--bg); color: var(--fg); border-top: 6px solid var(--orange); }
+.featured h2 .serif { color: var(--orange); }
+.featured .kicker { color: var(--muted); }
+.feat { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; max-width: 1120px; margin: 0 auto; }
+.feat + .feat { margin-top: 72px; }
+.feat-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+.feat-when, .feat-type { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.86rem; }
+.feat-when { background: #fff; color: var(--bg); }
+.feat-when.live { background: #e11d2e; color: #fff; }
+.feat-when .icon { width: 16px; height: 16px; }
+.feat-type { border: 2px solid var(--line); color: var(--muted); }
+.feat h3 { margin: 0; font-size: clamp(2.6rem, 6.4vw, 4.8rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.045em; line-height: 0.92; }
+.feat-headline { margin: 12px 0 14px; font-family: var(--font-serif); font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1; color: var(--orange); }
+.feat-about { margin: 0 0 24px; font-size: 1.1rem; line-height: 1.5; color: var(--muted); max-width: 52ch; }
+.feat-facts { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; font-size: 1.02rem; }
+.feat-facts li { display: flex; align-items: flex-start; gap: 12px; }
+.feat-facts .icon { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--orange); }
+.feat-facts a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.feat-facts a .icon { width: 14px; height: 14px; margin: 0 0 0 4px; vertical-align: -1px; color: inherit; }
+.feat-quote { margin: 0 0 28px; padding: 0 0 0 18px; border-left: 4px solid var(--orange); font-weight: 700; font-size: 1.1rem; line-height: 1.35; }
+.feat-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.feat-actions .btn { background: var(--orange); color: #fff; border-color: var(--orange); }
+.feat-actions .btn:hover { background: #fff; color: var(--bg); }
+.feat-actions .btn-ghost { color: #fff; border-color: #fff; }
+.feat-actions .btn-ghost:hover { background: #fff; color: var(--bg); }
+.feat-actions .icon { width: 18px; height: 18px; }
+.feat-note { margin: 12px 0 0; font-size: 0.86rem; color: var(--muted); }
+.feat-last { border-color: var(--orange); color: var(--orange); }
+.feat-highlights { margin: 0 0 24px; }
+.feat-highlights > span { display: block; margin-bottom: 10px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--orange); }
+.feat-highlights ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.feat-highlights li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; font-size: 0.92rem; }
+
+/* The organisers' video, phone-shaped, beside the details */
+.feat.has-video { grid-template-columns: minmax(0, 1fr) clamp(260px, 28vw, 360px); grid-template-areas: "body video" "schedule schedule"; max-width: 1232px; }
+.feat.has-video .feat-body { grid-area: body; }
+.feat.has-video .feat-video { grid-area: video; }
+.feat.has-video .feat-schedule { grid-area: schedule; }
+.feat-video { margin: 0; border: 2px solid var(--orange); background: #000; aspect-ratio: 9 / 16; }
+.feat-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.feat-schedule { border: 2px solid var(--orange); padding: clamp(18px, 2.4vw, 28px); }
+.feat-schedule h4 { margin: 0 0 14px; font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--orange); }
+.feat-schedule ol { list-style: none; margin: 0; padding: 0; }
+.feat-schedule li { display: grid; grid-template-columns: 7.2em 1fr; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.feat-schedule li:first-child { border-top: 0; }
+.feat-schedule li.now { background: rgba(255, 107, 44, 0.14); margin: 0 -14px; padding: 14px; border-top-color: transparent; }
+.feat-time { font-weight: 800; font-size: 0.92rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.feat-what { font-family: var(--font-serif); font-size: 1.35rem; line-height: 1.15; }
+.feat-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; font-family: var(--font-sans, inherit); }
+.feat-slot, .feat-now { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-family: system-ui, sans-serif; }
+.feat-slot { background: var(--orange); color: #fff; }
+.feat-now { background: #e11d2e; color: #fff; }
+
+/* Pulsing red dot for anything live */
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; animation: live-pulse 1.4s ease-in-out infinite; }
+.feat-when.live .live-dot, .feat-now .live-dot { background: #fff; }
+.main-nav a.nav-live { display: inline-flex; align-items: center; gap: 6px; color: #e11d2e; }
+@keyframes live-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+html[lang="kn"] .feat h3, html[lang="kn"] .feat-when, html[lang="kn"] .feat-type { letter-spacing: 0; }
+html[lang="kn"] .feat-what { font-family: inherit; font-size: 1.1rem; line-height: 1.4; }
+/* Wide screens: the schedule runs left to right as a timeline under the details and video */
+@media (min-width: 1100px) {
+  .feat.has-video .feat-schedule ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .feat.has-video .feat-schedule li { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 4px 18px 8px; border-top: 0; border-left: 1px solid var(--line); }
+  .feat.has-video .feat-schedule li:first-child { border-left: 0; padding-left: 0; }
+  .feat.has-video .feat-schedule li.now { margin: 0; padding: 12px 18px; border-left-color: transparent; }
+}
+@media (max-width: 860px) {
+  .feat, .feat.has-video { grid-template-columns: 1fr; grid-template-areas: "body" "video" "schedule"; }
+  .feat-video { max-width: 340px; width: 100%; }
+}
