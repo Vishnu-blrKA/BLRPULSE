@@ -32,7 +32,7 @@ export default function Featured({ list }) {
                 <div className="feat-tags">
                   <StatusPill status={f.status} />
                   <span className="feat-type">{t(`feat.type.${f.type}`)}</span>
-                  {!live && f.status.days <= 1 && <span className="feat-type feat-last">{t("feat.lastCall")}</span>}
+                  {f.lastCall && !live && f.status.days <= 1 && <span className="feat-type feat-last">{t("feat.lastCall")}</span>}
                 </div>
                 <h3 id={`feat-${f.id}`}>{f.name}</h3>
                 <p className="feat-headline">{tx.headline}</p>
@@ -45,19 +45,20 @@ export default function Featured({ list }) {
                 )}
                 <ul className="feat-facts">
                   <li><Icon name="calendar" /><span>{fmt(f.date)}</span></li>
-                  <li><Icon name="clock" /><span>{clock(f.start, lang)} – {clock(f.end, lang)}</span></li>
-                  <li><Icon name="pin" /><a href={mapsURL(place)} target="_blank" rel="noopener">{place}<Icon name="external" /></a></li>
+                  <li><Icon name="clock" /><span>{f.end ? <>{clock(f.start, lang)} – {clock(f.end, lang)}</> : <>{clock(f.start, lang)} {t("feat.onwards")}</>}</span></li>
+                  <li><Icon name="pin" /><span>{f.room && <>{f.room}, </>}<a href={mapsURL(place)} target="_blank" rel="noopener">{place}<Icon name="external" /></a></span></li>
                   <li><Icon name="users" /><span>{t("feat.by", { name: f.organisers })}</span></li>
                 </ul>
-                <blockquote className="feat-quote">“{tx.quote}”</blockquote>
+                {tx.quote && <blockquote className="feat-quote">“{tx.quote}”</blockquote>}
                 <div className="feat-actions">
-                  {f.link && <a className="btn" href={f.link} target="_blank" rel="noopener">{t(live ? "feat.bookLive" : "feat.book")}<Icon name="arrow" /></a>}
+                  {f.link && <a className="btn" href={f.link} target="_blank" rel="noopener">{t(f.cta === "register" ? (live ? "feat.registerLive" : "feat.register") : (live ? "feat.bookLive" : "feat.book"))}<Icon name="arrow" /></a>}
                   <a className="btn-ghost" href={featuredCalendarURL(f)} target="_blank" rel="noopener" aria-label={t("card.calendarAria", { name: f.name })}>
                     <Icon name="calendarPlus" />{t("feat.calendar")}
                   </a>
+                  {f.social && <a className="btn-ghost" href={f.social.href} target="_blank" rel="noopener">{f.social.label}<Icon name="external" /></a>}
                   {f.volunteer && <a className="btn-ghost" href={f.volunteer} target="_blank" rel="noopener"><Icon name="Wellness" />{t("feat.volunteer")}</a>}
                 </div>
-                <p className="feat-note">{t("feat.bookNote")}</p>
+                <p className="feat-note">{tx.note || t("feat.bookNote")}</p>
               </div>
 
               {f.video && (
@@ -68,7 +69,23 @@ export default function Featured({ list }) {
                 </figure>
               )}
 
-              <div className="feat-schedule">
+              {tx.info && !f.schedule && (
+                <div className="feat-schedule feat-info">
+                  <h4>{tx.panel}</h4>
+                  <dl>
+                    {tx.info.map((row) => (
+                      <div key={row.label}>
+                        <dt>{row.label}</dt>
+                        <dd>{Array.isArray(row.value)
+                          ? row.value.map((v) => <a key={v.href} href={v.href}>{v.text}</a>)
+                          : row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {f.schedule && <div className="feat-schedule">
                 <h4>{t("feat.schedule")}</h4>
                 <ol>
                   {f.schedule.map((s, i) => {
@@ -92,7 +109,7 @@ export default function Featured({ list }) {
                     );
                   })}
                 </ol>
-              </div>
+              </div>}
             </article>
           );
         })}
