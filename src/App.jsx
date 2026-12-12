@@ -11,6 +11,7 @@ import { SubmitForm, Footer, Badge } from "./components/Bottom";
 import NotifyPrompt from "./components/NotifyPrompt";
 import Featured from "./components/Featured";
 import { useFeatured } from "./lib/featured";
+import { useArrowNav } from "./lib/arrowNav";
 import { useUpvotes, organiserTotals, UpvoteContext, organiserKey } from "./lib/upvotes";
 import { useVerified, VerifiedContext } from "./lib/verified";
 
@@ -23,6 +24,7 @@ export default function App() {
   const lists = useMemo(() => filterAll(data, s, verified), [data, s, verified]);
   const votes = useUpvotes();
   const featured = useFeatured();
+  useArrowNav();
   // Trusted picks: upcoming events, talks and wellness from verified organisers or host companies, soonest first.
   const trusted = useMemo(() => {
     if (!verified.size) return [];
